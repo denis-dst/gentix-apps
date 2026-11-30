@@ -181,6 +181,45 @@ class EventTypeAndCustomQuestionsTest extends TestCase
         $this->assertStringContainsString('Ukuran Baju', $response->json('message'));
     }
 
+    public function test_success_popup_explains_recurring_evoucher_reuse_only_for_recurring_events(): void
+    {
+        foreach ([true, false] as $isRecurring) {
+            $event = Event::create([
+                'tenant_id' => $this->tenant->id,
+                'name' => $isRecurring ? 'Event Rutin' : 'Event Sekali',
+                'slug' => $isRecurring ? 'event-rutin' : 'event-sekali',
+                'type' => 'seminar',
+                'event_start_date' => Carbon::now()->addDays(5),
+                'event_end_date' => Carbon::now()->addDays(5)->addHours(2),
+                'venue' => 'Aula',
+                'city' => 'Jakarta',
+                'status' => 'published',
+                'meta' => ['is_recurring' => $isRecurring],
+            ]);
+
+            $transaction = \App\Models\Transaction::create([
+                'tenant_id' => $this->tenant->id,
+                'event_id' => $event->id,
+                'reference_no' => $isRecurring ? 'FREE-RECURRING' : 'FREE-ONCE',
+                'customer_name' => 'Peserta',
+                'customer_email' => 'peserta@example.com',
+                'customer_phone' => '628123456789',
+                'total_amount' => 0,
+                'payment_status' => 'paid',
+                'payment_method' => 'free',
+            ]);
+
+            $response = $this->get(route('checkout.success', $transaction->reference_no));
+
+            $response->assertOk();
+            if ($isRecurring) {
+                $response->assertSee('QR E-Voucher yang sama digunakan berulang setiap minggu.');
+            } else {
+                $response->assertDontSee('QR E-Voucher yang sama digunakan berulang setiap minggu.');
+            }
+        }
+    }
+
     public function test_free_checkout_saves_custom_answers(): void
     {
         $customFields = [

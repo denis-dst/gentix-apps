@@ -103,7 +103,11 @@
                         <li class="flex items-start gap-3">
                             <div class="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">2</div>
                             <p class="text-sm text-slate-700 font-medium leading-snug">
-                                <strong>Screenshot / Simpan sebagai PDF</strong> untuk ditunjukkan di hari H
+                                @if($transaction->event->isRecurring())
+                                    <strong>Simpan E-Voucher ini baik-baik.</strong> QR E-Voucher yang sama digunakan berulang setiap minggu.
+                                @else
+                                    <strong>Screenshot / Simpan sebagai PDF</strong> untuk ditunjukkan di hari H
+                                @endif
                             </p>
                         </li>
                         <li class="flex items-start gap-3">
