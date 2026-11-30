@@ -6,9 +6,11 @@
             <div>
                 <p class="text-[10px] font-black text-orange-500 uppercase tracking-[0.25em] mb-2">Tenant POS</p>
                 <h2 class="text-3xl font-black text-slate-800 font-outfit">Penjualan Langsung</h2>
-                <p class="text-sm text-slate-500 font-medium mt-1">Pilih event untuk membuat transaksi yang ditangani petugas tenant.</p>
+                <p class="text-sm text-slate-500 font-medium mt-1">Pilih event untuk membuat transaksi yang ditangani
+                    petugas tenant.</p>
             </div>
-            <a href="{{ route('organizer.transactions.index') }}" class="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition shadow-sm text-center">
+            <a href="{{ route('organizer.transactions.index') }}"
+                class="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition shadow-sm text-center">
                 Lihat Laporan
             </a>
         </div>
@@ -35,19 +37,23 @@
                         'both' => 'Evoucher & Cetak',
                     ];
                 @endphp
-                <a href="{{ route('organizer.pos.create', $event) }}" class="block bg-white border border-slate-100 rounded-2xl p-5 shadow-sm hover:border-orange-200 hover:shadow-lg hover:shadow-orange-100 transition">
+                <a href="{{ route('organizer.pos.create', $event) }}"
+                    class="block bg-white border border-slate-100 rounded-2xl p-5 shadow-sm hover:border-orange-200 hover:shadow-lg hover:shadow-orange-100 transition">
                     <div class="flex items-start justify-between gap-4">
                         <div class="min-w-0">
                             <h3 class="text-lg font-black text-slate-800 leading-tight">{{ $event->name }}</h3>
-                            <p class="text-xs font-bold text-slate-400 uppercase mt-1">{{ trim(collect([$event->venue, $event->city])->filter()->implode(' · ')) ?: '-' }}</p>
+                            <p class="text-xs font-bold text-slate-400 uppercase mt-1">
+                                {{ trim(collect([$event->venue, $event->city])->filter()->implode(' · ')) ?: '-' }}</p>
                         </div>
-                        <span class="px-3 py-1 rounded-lg bg-orange-50 text-orange-600 text-[9px] font-black uppercase tracking-wider shrink-0">
+                        <span
+                            class="px-3 py-1 rounded-lg bg-orange-50 text-orange-600 text-[9px] font-black uppercase tracking-wider shrink-0">
                             {{ $flowLabels[$event->purchase_flow ?? 'redeem'] ?? 'Perlu Redeem' }}
                         </span>
                     </div>
                     <div class="mt-5 grid grid-cols-2 gap-3 text-xs">
                         <div class="p-3 rounded-xl bg-slate-50">
-                            <div class="font-black text-slate-700">{{ $event->event_start_date?->format('d M Y H:i') ?? '-' }}</div>
+                            <div class="font-black text-slate-700">
+                                {{ $event->event_start_date?->format('d M Y H:i') ?? '-' }}</div>
                             <div class="text-[9px] font-bold text-slate-400 uppercase mt-1">Tanggal Event</div>
                         </div>
                         <div class="p-3 rounded-xl bg-slate-50">
