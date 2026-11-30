@@ -823,14 +823,18 @@ class PublicEventController extends Controller
             default    => 'required|in:ikhwan,akhwat,laki-laki,perempuan',
         };
 
+        // Jika ada custom fields aktif, name & gender tidak diwajibkan (akan di-auto-map dari custom fields)
+        $customFields = $event->getCustomFields();
+        $hasCustomFields = !empty($customFields);
+
         $rules = [
             'ticket_category_id' => 'required|exists:ticket_categories,id',
             'quantity'           => 'required|integer|min:1|max:' . $event->getMaxTicketsPerTransaction(),
             'phone'              => 'required|string|max:20',
             'email'              => 'required|email|max:255',
             'attendees'          => 'required|array|size:' . $request->input('quantity', 1),
-            'attendees.*.name'   => 'required|string|max:255',
-            'attendees.*.gender' => $genderRule,
+            'attendees.*.name'   => $hasCustomFields ? 'nullable|string|max:255' : 'required|string|max:255',
+            'attendees.*.gender' => $hasCustomFields ? 'nullable|string|max:50' : $genderRule,
             'attendees.*.umroh_answer' => 'nullable|string|max:500',
             'attendees.*.custom_answers' => 'nullable|array',
         ];
@@ -856,7 +860,7 @@ class PublicEventController extends Controller
         $validated = $validator->validated();
 
         // Custom Questions Validation per attendee for Free Event
-        $customFields = $event->getCustomFields();
+        // $customFields sudah dideklarasikan di atas sebelum rules
         foreach ($validated['attendees'] as $aIdx => $attendee) {
             $attCustom = $attendee['custom_answers'] ?? [];
             if (!is_array($attCustom)) $attCustom = [];
@@ -931,8 +935,26 @@ class PublicEventController extends Controller
         $firstTicket = null;
         $referenceNo  = null;
 
-        DB::transaction(function () use ($event, $category, $validated, $proofIgPath, $proofReviewPath, $uploadedProofs, &$firstTicket, &$referenceNo) {
+        DB::transaction(function () use ($event, $category, $validated, $customFields, $hasCustomFields, $proofIgPath, $proofReviewPath, $uploadedProofs, &$firstTicket, &$referenceNo) {
             $referenceNo = 'FREE-' . date('Ymd') . '-' . strtoupper(Str::random(6));
+
+            // Helper: auto-map name dari custom answers jika belum ada
+            $resolveName = function (array $attendee) use ($customFields, $hasCustomFields): string {
+                if (!empty($attendee['name'])) return $attendee['name'];
+                if (!$hasCustomFields) return 'Peserta';
+                $answers = is_array($attendee['custom_answers'] ?? null) ? $attendee['custom_answers'] : [];
+                foreach ($customFields as $f) {
+                    $label = strtolower($f['label'] ?? '');
+                    $val   = trim((string) ($answers[$f['id']] ?? ''));
+                    if ($val !== '' && preg_match('/nama|name/', $label)) return $val;
+                }
+                // Fallback: nilai pertama yang tidak kosong
+                foreach ($answers as $val) {
+                    $val = trim((string) $val);
+                    if ($val !== '') return $val;
+                }
+                return 'Peserta';
+            };
 
             $firstAttendee = $validated['attendees'][0];
             $firstAttCustom = $firstAttendee['custom_answers'] ?? [];
@@ -941,6 +963,8 @@ class PublicEventController extends Controller
                 ? collect($firstAttCustom)->values()->filter(fn($v) => trim((string)$v) !== '')->implode(' | ')
                 : ($firstAttendee['umroh_answer'] ?? null);
 
+            $firstAttendeeName = $resolveName($firstAttendee);
+
             // Create Transaction: immediately paid (free event)
             $transaction = Transaction::create([
                 'tenant_id'            => $event->tenant_id,
@@ -948,7 +972,7 @@ class PublicEventController extends Controller
                 'ticket_category_id'   => $category->id,
                 'quantity'             => $validated['quantity'],
                 'reference_no'         => $referenceNo,
-                'customer_name'        => $firstAttendee['name'],
+                'customer_name'        => $firstAttendeeName,
                 'customer_email'       => $validated['email'],
                 'customer_phone'       => $validated['phone'],
                 'customer_nik'         => null,
@@ -979,7 +1003,7 @@ class PublicEventController extends Controller
                     'ticket_code'        => Ticket::generateTicketCode(),
                     'status'             => 'sold',
                     'visitor_data'       => [
-                        'name'           => $attendee['name'],
+                        'name'           => $resolveName($attendee),
                         'gender'         => $attendee['gender'] ?? null,
                         'umroh_answer'   => $attSummary,
                         'custom_answers' => $attCustom,
