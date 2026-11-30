@@ -450,7 +450,7 @@
                                 <!-- City Tag -->
                                 <div class="absolute top-3 left-3 z-10">
                                     <span class="px-3 py-1 bg-black/60 backdrop-blur-md border border-white/10 rounded-full text-[11px] font-bold tracking-wider text-slate-200">
-                                        {{ $event->city ?? 'Event' }}
+                                        {{ $event->city ?: ($event->venue ?? 'Event') }}
                                     </span>
                                 </div>
 
@@ -515,7 +515,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                         </svg>
-                                        <span class="line-clamp-1">{{ $event->venue ? $event->venue . ', ' . $event->city : ($event->city ?? 'Lokasi diinformasikan segera') }}</span>
+                                        <span class="line-clamp-1">{{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) ?: 'Lokasi diinformasikan segera' }}</span>
                                     </div>
 
                                     <!-- Excerpt Description -->

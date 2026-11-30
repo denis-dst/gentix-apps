@@ -24,7 +24,7 @@ Thank you for your purchase! Below is your E-Voucher. Please keep this QR code s
 
     <div style="font-size: 14px; line-height: 1.6;">
         <div style="margin-bottom: 8px;">
-            <strong>Venue:</strong> {{ $event->venue }}
+            <strong>Venue:</strong> {{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) ?: 'TBA' }}
         </div>
         <div style="margin-bottom: 8px;">
             <strong>Date:</strong> {{ $event->event_start_date->format('d M Y') }}

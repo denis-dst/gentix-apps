@@ -38,7 +38,7 @@
                                 
                                 <div class="flex items-center gap-2 text-xs font-bold text-slate-400">
                                     <i class="fas fa-map-marker-alt"></i>
-                                    <span>{{ $event->venue }}</span>
+                                    <span>{{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) ?: '-' }}</span>
                                 </div>
                             </div>
                         </a>

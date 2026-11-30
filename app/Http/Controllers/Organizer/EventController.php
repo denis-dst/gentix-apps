@@ -71,8 +71,8 @@ class EventController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'venue' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
+            'venue' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
             'google_maps_url' => 'nullable|url|max:2048',
             'description' => 'nullable|string',
             'terms_conditions' => 'nullable|string',
@@ -198,8 +198,8 @@ class EventController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'venue' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
+            'venue' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
             'google_maps_url' => 'nullable|url|max:2048',
             'description' => 'nullable|string',
             'terms_conditions' => 'nullable|string',

@@ -210,14 +210,16 @@
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label
-                                    class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Venue</label>
+                                    class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Venue <span class="font-normal lowercase tracking-normal">(opsional)</span></label>
                                 <input type="text" name="venue" value="{{ old('venue', $event->venue) }}"
+                                    placeholder="Contoh: Stadion Utama (opsional)"
                                     class="w-full rounded-xl border-gray-200 focus:border-purple-500 focus:ring-purple-500 transition">
                             </div>
                             <div>
                                 <label
-                                    class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">City</label>
+                                    class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">City <span class="font-normal lowercase tracking-normal">(opsional)</span></label>
                                 <input type="text" name="city" value="{{ old('city', $event->city) }}"
+                                    placeholder="Contoh: Bandar Lampung (opsional)"
                                     class="w-full rounded-xl border-gray-200 focus:border-purple-500 focus:ring-purple-500 transition">
                             </div>
                         </div>

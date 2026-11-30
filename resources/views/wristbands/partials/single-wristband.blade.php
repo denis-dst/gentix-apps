@@ -44,7 +44,7 @@
                     </div>
                 @elseif($cKey === 'venue')
                     <div class="wb-element" style="left: {{ $x }}mm; top: {{ $y }}mm; font-size: {{ $fontSize }}; font-weight: {{ $fontWeight }}; color: {{ $color }}; text-align: {{ $align }}; white-space: nowrap; text-transform: uppercase; line-height: 1; max-width: 90mm; overflow: hidden; text-overflow: ellipsis;">
-                        {{ $event->venue }}{{ $event->city ? ', ' . $event->city : '' }}
+                        {{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) }}
                     </div>
                 @elseif($cKey === 'seat_number')
                     <div class="wb-element" style="left: {{ $x }}mm; top: {{ $y }}mm; font-size: {{ $fontSize }}; font-weight: {{ $fontWeight }}; color: {{ $color }}; text-align: {{ $align }}; white-space: nowrap; line-height: 1;">
@@ -99,7 +99,9 @@
                     @if($event->gate_open_at)
                         - KICK OFF {{ $event->gate_open_at->format('H.i') }} WIB
                     @endif
-                    <br>{{ $event->venue }}{{ $event->city ? ', ' . $event->city : '' }}
+                    @if($event->venue || $event->city)
+                        <br>{{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) }}
+                    @endif
                 </div>
             </div>
 

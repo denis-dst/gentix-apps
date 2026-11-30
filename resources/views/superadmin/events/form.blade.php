@@ -73,10 +73,10 @@
 
     <!-- Venue -->
     <div>
-        <label for="venue" class="block font-medium text-sm text-gray-700 mb-1">Venue <span class="text-red-500">*</span></label>
+        <label for="venue" class="block font-medium text-sm text-gray-700 mb-1">Venue <span class="text-xs text-gray-400 font-normal">(opsional)</span></label>
         <input type="text" name="venue" id="venue" value="{{ old('venue', $event->venue ?? '') }}" 
                class="w-full border-gray-300 focus:border-purple-500 focus:ring-purple-500 rounded-lg shadow-sm text-gray-900" 
-               required placeholder="e.g. GBK Stadium">
+               placeholder="e.g. GBK Stadium">
         @error('venue')
             <p class="mt-1 text-sm text-red-600 font-medium">{{ $message }}</p>
         @enderror
@@ -84,10 +84,10 @@
 
     <!-- City -->
     <div>
-        <label for="city" class="block font-medium text-sm text-gray-700 mb-1">City <span class="text-red-500">*</span></label>
+        <label for="city" class="block font-medium text-sm text-gray-700 mb-1">City <span class="text-xs text-gray-400 font-normal">(opsional)</span></label>
         <input type="text" name="city" id="city" value="{{ old('city', $event->city ?? '') }}" 
                class="w-full border-gray-300 focus:border-purple-500 focus:ring-purple-500 rounded-lg shadow-sm text-gray-900" 
-               required placeholder="e.g. Jakarta">
+               placeholder="e.g. Jakarta">
         @error('city')
             <p class="mt-1 text-sm text-red-600 font-medium">{{ $message }}</p>
         @enderror

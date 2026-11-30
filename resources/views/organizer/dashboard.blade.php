@@ -523,7 +523,7 @@
                                     </td>
                                     <td class="p-4 md:px-6 md:py-4">
                                         <div class="text-xs font-black text-slate-700 mb-1">{{ $event->event_start_date->format('d M Y') }}</div>
-                                        <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider truncate max-w-[120px]">{{ $event->venue }}</div>
+                                        <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider truncate max-w-[120px]">{{ $event->venue ?: ($event->city ?: '-') }}</div>
                                     </td>
                                     <td class="p-4 md:px-6 md:py-4">
                                         @php

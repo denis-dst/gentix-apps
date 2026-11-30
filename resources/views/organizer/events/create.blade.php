@@ -120,12 +120,12 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">Venue / Lokasi</label>
-                            <input type="text" name="venue" placeholder="Contoh: Stadion Utama" class="w-full rounded-2xl border-slate-200 focus:border-purple-500 focus:ring-purple-500 transition py-3 px-5" required>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">Venue / Lokasi <span class="text-slate-400 font-normal lowercase tracking-normal">(opsional)</span></label>
+                            <input type="text" name="venue" value="{{ old('venue') }}" placeholder="Contoh: Stadion Utama (opsional)" class="w-full rounded-2xl border-slate-200 focus:border-purple-500 focus:ring-purple-500 transition py-3 px-5">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">Kota</label>
-                            <input type="text" name="city" placeholder="Contoh: Bandar Lampung" class="w-full rounded-2xl border-slate-200 focus:border-purple-500 focus:ring-purple-500 transition py-3 px-5" required>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">Kota <span class="text-slate-400 font-normal lowercase tracking-normal">(opsional)</span></label>
+                            <input type="text" name="city" value="{{ old('city') }}" placeholder="Contoh: Bandar Lampung (opsional)" class="w-full rounded-2xl border-slate-200 focus:border-purple-500 focus:ring-purple-500 transition py-3 px-5">
                         </div>
                     </div>
 

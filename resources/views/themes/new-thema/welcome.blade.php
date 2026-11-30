@@ -270,7 +270,7 @@
                                     <div class="inline-flex items-center gap-2 bg-blue-600/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-white">
                                         <span>★ Event Unggulan</span>
                                         <span class="text-white/60">&bull;</span>
-                                        <span>{{ $slideEvent->city ?? 'Indonesia' }}</span>
+                                        <span>{{ $slideEvent->city ?: ($slideEvent->venue ?? 'Indonesia') }}</span>
                                     </div>
                                     <h2 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight line-clamp-2">
                                         {{ $slideEvent->name }}
@@ -489,7 +489,7 @@
                             
                             <!-- City Pill Overlay -->
                             <div class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
-                                📍 {{ $event->city ?? 'Indonesia' }}
+                                📍 {{ $event->city ?: ($event->venue ?? 'Indonesia') }}
                             </div>
 
                             <!-- Event Type Overlay -->
@@ -532,7 +532,7 @@
                                 <!-- Venue Location -->
                                 <p class="text-xs text-slate-600 line-clamp-1 mb-4 flex items-center gap-1">
                                     <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                    <span>{{ $event->venue ?? ($event->city ?? 'Venue Belum Ditentukan') }}</span>
+                                    <span>{{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) ?: 'Venue Belum Ditentukan' }}</span>
                                 </p>
                             </div>
 

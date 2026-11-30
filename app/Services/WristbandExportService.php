@@ -458,7 +458,7 @@ class WristbandExportService
         if ($event->gate_open_at) {
             $dateStr .= ' • ' . $event->gate_open_at->format('H.i') . ' WIB';
         }
-        $venueStr = strtoupper(trim(($event->venue ?? '') . ($event->city ? ', ' . $event->city : '')));
+        $venueStr = strtoupper(trim(implode(', ', array_filter([$event->venue, $event->city]))));
         $evDetails = $dateStr . ($venueStr ? ' | ' . $venueStr : '');
         $this->drawTextAutoFit($im, $evDetails, $xHomeEnd + 8, $xEvEnd - 8, 96, 7.0, 5.0, $textColor, $this->fontRegular);
 
@@ -631,7 +631,7 @@ class WristbandExportService
                 }
                 $this->drawTextBaseline($im, strtoupper($dStr), $xPx, $yPx, $fontSize, $textColor, $font);
             } elseif ($cKey === 'venue') {
-                $vStr = strtoupper(trim(($event->venue ?? '') . ($event->city ? ', ' . $event->city : '')));
+                $vStr = strtoupper(trim(implode(', ', array_filter([$event->venue, $event->city]))));
                 $this->drawTextBaseline($im, $vStr, $xPx, $yPx, $fontSize, $textColor, $font);
             } elseif ($cKey === 'price') {
                 $pStr = $category->price > 0 ? 'Rp ' . number_format($category->price, 0, ',', '.') : 'FREE';

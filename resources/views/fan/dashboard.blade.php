@@ -197,8 +197,10 @@
                                 <div class="space-y-1">
                                     <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
                                         <span>{{ $match->event_start_date->format('l, d F Y - H:i') }} WIB</span>
-                                        <span>·</span>
-                                        <span>{{ $match->venue }}</span>
+                                        @if($loc = trim(collect([$match->venue, $match->city])->filter()->implode(', ')))
+                                            <span>·</span>
+                                            <span>{{ $loc }}</span>
+                                        @endif
                                     </div>
                                     <h4 class="text-base font-black text-slate-900 font-outfit">
                                         {{ $match->name }}

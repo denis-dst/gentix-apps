@@ -52,7 +52,7 @@
             <div class="event-card">
                 <div class="event-title">{{ $transaction->event->name }}</div>
                 <div class="event-detail">{{ $transaction->event->event_start_date->format('l, d F Y') }} | Kick-off {{ $transaction->event->event_start_date->format('H:i') }} WIB</div>
-                <div class="event-detail">{{ $transaction->event->venue }}, {{ $transaction->event->city }}</div>
+                <div class="event-detail">{{ trim(collect([$transaction->event->venue, $transaction->event->city])->filter()->implode(', ')) ?: 'Lokasi akan diumumkan' }}</div>
             </div>
 
             <table class="status-table">

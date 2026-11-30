@@ -56,7 +56,7 @@
 
                                 <div class="bg-slate-50 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border border-slate-200">
                                     <div>
-                                        <div class="text-xs text-slate-500 font-semibold">{{ $match->event_start_date->format('l, d M Y - H:i') }} WIB · {{ $match->venue }}</div>
+                                        <div class="text-xs text-slate-500 font-semibold">{{ $match->event_start_date->format('l, d M Y - H:i') }} WIB{{ ($loc = trim(collect([$match->venue, $match->city])->filter()->implode(', '))) ? ' · ' . $loc : '' }}</div>
                                         <h5 class="text-sm font-bold text-slate-900 mt-0.5">{{ $match->name }}</h5>
                                     </div>
 

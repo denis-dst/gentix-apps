@@ -166,7 +166,7 @@
         <section class="sheet">
             <div class="center">
                 <div class="event">{{ $transaction->event->name }}</div>
-                <div class="muted">{{ $transaction->event->venue }} · {{ $transaction->event->city }}</div>
+                <div class="muted">{{ trim(collect([$transaction->event->venue, $transaction->event->city])->filter()->implode(' · ')) ?: '-' }}</div>
                 <div class="muted">{{ $transaction->event->event_start_date?->format('d M Y H:i') }}</div>
             </div>
 

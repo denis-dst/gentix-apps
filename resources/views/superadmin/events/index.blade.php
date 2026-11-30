@@ -54,7 +54,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     <div class="font-black text-slate-800 text-sm font-outfit truncate group-hover:text-orange-600 transition-colors">{{ $event->name }}</div>
-                                    <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider truncate mt-0.5">{{ $event->city }}, {{ $event->venue }}</div>
+                                    <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider truncate mt-0.5">{{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) ?: '-' }}</div>
                                 </div>
                             </div>
                         </td>

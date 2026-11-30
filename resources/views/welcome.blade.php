@@ -292,7 +292,7 @@
                         
                         <div class="absolute inset-0 bg-gradient-to-t from-[#13131b]/80 via-transparent to-transparent z-10 pointer-events-none"></div>
                         <div class="absolute top-4 left-4 z-20 px-3 py-1 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full text-xs font-bold uppercase tracking-widest text-white shadow-lg">
-                            {{ $event->city ?? 'Event' }}
+                            {{ $event->city ?: ($event->venue ?? 'Event') }}
                         </div>
 
                         @if($event->status === 'finished')

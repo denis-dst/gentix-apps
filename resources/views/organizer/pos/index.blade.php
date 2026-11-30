@@ -39,7 +39,7 @@
                     <div class="flex items-start justify-between gap-4">
                         <div class="min-w-0">
                             <h3 class="text-lg font-black text-slate-800 leading-tight">{{ $event->name }}</h3>
-                            <p class="text-xs font-bold text-slate-400 uppercase mt-1">{{ $event->venue }} · {{ $event->city }}</p>
+                            <p class="text-xs font-bold text-slate-400 uppercase mt-1">{{ trim(collect([$event->venue, $event->city])->filter()->implode(' · ')) ?: '-' }}</p>
                         </div>
                         <span class="px-3 py-1 rounded-lg bg-orange-50 text-orange-600 text-[9px] font-black uppercase tracking-wider shrink-0">
                             {{ $flowLabels[$event->purchase_flow ?? 'redeem'] ?? 'Perlu Redeem' }}

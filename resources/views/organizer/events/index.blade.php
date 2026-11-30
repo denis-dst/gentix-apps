@@ -285,7 +285,7 @@
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="text-xs font-bold text-slate-700">{{ $event->event_start_date->format('d M Y, H:i') }} WIB</div>
-                                    <div class="text-[11px] text-slate-400 font-medium truncate max-w-xs mt-0.5">{{ $event->venue }}, {{ $event->city }}</div>
+                                    <div class="text-[11px] text-slate-400 font-medium truncate max-w-xs mt-0.5">{{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) ?: '-' }}</div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="flex flex-wrap gap-1.5 text-[11px]">

@@ -224,7 +224,7 @@
                             <span class="px-2.5 py-1 bg-orange-50 text-orange-600 rounded-lg text-[9px] font-black uppercase tracking-wider">{{ $event->status }}</span>
                         </div>
                         <h3 class="text-lg font-black text-slate-800 font-outfit truncate">{{ $event->name }}</h3>
-                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mt-1">{{ $event->event_start_date?->format('d M Y H:i') }} | {{ $event->venue }}</p>
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mt-1">{{ $event->event_start_date?->format('d M Y H:i') }}{{ ($loc = trim(collect([$event->venue, $event->city])->filter()->implode(', '))) ? ' | ' . $loc : '' }}</p>
                     </div>
                     <div class="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-8 gap-2.5 sm:gap-3 text-center">
                         <div><div class="text-lg font-black text-slate-800">{{ number_format($row['sold_count']) }}</div><div class="text-[9px] font-black text-slate-400 uppercase">Terjual</div></div>

@@ -16,7 +16,7 @@
             <div>
                 <p class="text-[10px] font-black text-orange-500 uppercase tracking-[0.25em] mb-2">{{ $flowLabels[$flow] ?? 'Perlu Redeem' }}</p>
                 <h2 class="text-3xl font-black text-slate-800 font-outfit">{{ $event->name }}</h2>
-                <p class="text-sm text-slate-500 font-medium mt-1">{{ $event->venue }} · {{ $event->city }}</p>
+                <p class="text-sm text-slate-500 font-medium mt-1">{{ trim(collect([$event->venue, $event->city])->filter()->implode(' · ')) ?: '-' }}</p>
             </div>
             <a href="{{ route('organizer.pos.index') }}" class="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition shadow-sm text-center">
                 Ganti Event

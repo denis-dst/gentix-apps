@@ -176,8 +176,7 @@
                             d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
                             clip-rule="evenodd" />
                     </svg>
-                    <span class="uppercase tracking-wide font-extrabold truncate">{{ $event->venue }},
-                        {{ $event->city }}</span>
+                    <span class="uppercase tracking-wide font-extrabold truncate">{{ trim(collect([$event->venue, $event->city])->filter()->implode(', ')) ?: 'LOKASI AKAN DIUMUMKAN' }}</span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -247,8 +246,7 @@
                         @endif
                     </div>
                     <div class="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">
-                        {{ $event->city }} •
-                        {{ ($event->purchase_flow ?? 'redeem') === 'redeem' ? 'PENUKARAN WRISTBAND' : 'DIRECT SCAN AT GATE' }}
+                        {{ $event->city ? $event->city . ' • ' : ($event->venue ? $event->venue . ' • ' : '') }}{{ ($event->purchase_flow ?? 'redeem') === 'redeem' ? 'PENUKARAN WRISTBAND' : 'DIRECT SCAN AT GATE' }}
                     </div>
                 </div>
             </div>

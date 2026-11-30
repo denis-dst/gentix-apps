@@ -179,6 +179,31 @@ class Event extends Model
     }
 
     /**
+     * Get formatted location string from venue and city with fallback.
+     */
+    public function getLocationLabel(string $locale = 'id'): string
+    {
+        $parts = array_values(array_filter([
+            trim((string) $this->venue),
+            trim((string) $this->city),
+        ]));
+
+        if (!empty($parts)) {
+            return implode(', ', $parts);
+        }
+
+        return $locale === 'en' ? 'Location to be announced (TBA)' : 'Lokasi akan diumumkan (TBA)';
+    }
+
+    /**
+     * Accessor for location_label.
+     */
+    public function getLocationLabelAttribute(): string
+    {
+        return $this->getLocationLabel('id');
+    }
+
+    /**
      * Get the attendee gender setting: 'disabled', 'general', or 'islamic'.
      */
     public function getAttendeeGenderSetting(): string

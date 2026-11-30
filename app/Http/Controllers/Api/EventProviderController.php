@@ -34,7 +34,8 @@ class EventProviderController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required',
-            'venue' => 'required',
+            'venue' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
             'event_start_date' => 'required|date',
             'event_end_date' => 'required|date',
             'gate_open_at' => 'nullable|date',
