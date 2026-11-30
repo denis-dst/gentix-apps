@@ -495,7 +495,7 @@
                         </div>
                         <div class="inline-block px-3 py-1 bg-slate-100 border border-slate-300 rounded-lg text-[8.5px] font-black text-slate-700 uppercase tracking-wider text-center whitespace-nowrap"
                              style="-webkit-print-color-adjust: exact; print-color-adjust: exact; background-color: #f1f5f9 !important;">
-                            TIKET HANYA DAPAT DIGUNAKAN 1X
+                            TIKET HANYA DAPAT DIGUNAKAN 1X{{ $event->isRecurring() ? ' PADA HARI YANG SAMA' : '' }}
                         </div>
                     </div>
                 </div>
