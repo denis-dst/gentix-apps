@@ -605,6 +605,22 @@
                                     <p class="text-xs text-slate-500">Tiket/kartu fisik dapat di-scan masuk kembali setiap tanggal/hari pelaksanaan baru selama durasi event belum berakhir.</p>
                                 </div>
                             </label>
+
+                            <!-- Recurring Day Selector -->
+                            <div x-show="isRecurring" x-cloak class="p-4 bg-white rounded-2xl border border-indigo-200 shadow-2xs space-y-2">
+                                <label for="recurring_day_edit" class="block text-xs font-bold text-slate-700">Hari Pelaksanaan Rutin (Opsional)</label>
+                                <p class="text-[11px] text-slate-500">Pilih hari pelaksanaan kegiatan (contoh: "Setiap Sabtu" atau "Setiap Minggu"). Jika dibiarkan Otomatis, sistem akan mengambil hari dari Tanggal Mulai Event.</p>
+                                <select name="recurring_day" id="recurring_day_edit" class="w-full text-xs font-bold rounded-xl border-slate-200 bg-slate-50 focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 py-2.5 px-3">
+                                    <option value="" {{ old('recurring_day', $event->meta['recurring_day'] ?? '') == '' ? 'selected' : '' }}>Otomatis (Sesuai Hari Tanggal Mulai Event)</option>
+                                    <option value="saturday" {{ old('recurring_day', $event->meta['recurring_day'] ?? '') == 'saturday' ? 'selected' : '' }}>Setiap Sabtu</option>
+                                    <option value="sunday" {{ old('recurring_day', $event->meta['recurring_day'] ?? '') == 'sunday' ? 'selected' : '' }}>Setiap Minggu</option>
+                                    <option value="friday" {{ old('recurring_day', $event->meta['recurring_day'] ?? '') == 'friday' ? 'selected' : '' }}>Setiap Jumat</option>
+                                    <option value="thursday" {{ old('recurring_day', $event->meta['recurring_day'] ?? '') == 'thursday' ? 'selected' : '' }}>Setiap Kamis</option>
+                                    <option value="wednesday" {{ old('recurring_day', $event->meta['recurring_day'] ?? '') == 'wednesday' ? 'selected' : '' }}>Setiap Rabu</option>
+                                    <option value="tuesday" {{ old('recurring_day', $event->meta['recurring_day'] ?? '') == 'tuesday' ? 'selected' : '' }}>Setiap Selasa</option>
+                                    <option value="monday" {{ old('recurring_day', $event->meta['recurring_day'] ?? '') == 'monday' ? 'selected' : '' }}>Setiap Senin</option>
+                                </select>
+                            </div>
                         </div>
 
                         {{-- ============================================================

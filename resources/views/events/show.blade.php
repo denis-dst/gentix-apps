@@ -570,8 +570,24 @@
         $startDate = $event->event_start_date;
         $endDate = $event->event_end_date;
 
-        $dateLabelId = $dayNamesId[$startDate->englishDayOfWeek] . ', ' . $startDate->format('d') . ' ' . $monthNamesId[(int) $startDate->format('n')] . ' ' . $startDate->format('Y');
-        $dateLabelEn = $startDate->format('l, d F Y');
+        $startDateLabelId = $dayNamesId[$startDate->englishDayOfWeek] . ', ' . $startDate->format('d') . ' ' . $monthNamesId[(int) $startDate->format('n')] . ' ' . $startDate->format('Y');
+        $startDateLabelEn = $startDate->format('l, d F Y');
+
+        $endDateLabelId = null;
+        $endDateLabelEn = null;
+        if ($endDate) {
+            $endDateLabelId = $dayNamesId[$endDate->englishDayOfWeek] . ', ' . $endDate->format('d') . ' ' . $monthNamesId[(int) $endDate->format('n')] . ' ' . $endDate->format('Y');
+            $endDateLabelEn = $endDate->format('l, d F Y');
+        }
+
+        $dateLabelId = $startDateLabelId;
+        $dateLabelEn = $startDateLabelEn;
+
+        $isRecurring = $event->isRecurring();
+        $isSameDay = $endDate ? $startDate->isSameDay($endDate) : true;
+
+        $recurringLabelId = $event->getRecurringDayLabel('id');
+        $recurringLabelEn = $event->getRecurringDayLabel('en');
 
         $startTimeLabel = $startDate->format('H.i');
         $endTimeLabel = $endDate ? $endDate->format('H.i') : null;
@@ -641,6 +657,13 @@
                                 <span>{{ $event->type_icon }}</span>
                                 <span>{{ $event->type_label }}</span>
                             </span>
+                            @if($isRecurring)
+                                <span class="px-3 py-1 bg-indigo-600/90 backdrop-blur-md text-white text-[10px] font-black rounded-lg shadow-lg flex items-center gap-1 border border-white/10">
+                                    <span>🔄</span>
+                                    <span x-show="lang === 'id'">{{ $recurringLabelId }}</span>
+                                    <span x-show="lang === 'en'">{{ $recurringLabelEn }}</span>
+                                </span>
+                            @endif
                             @if($event->is_free)
                                 <span class="px-3 py-1 bg-emerald-500 text-white text-[10px] font-black rounded-lg shadow-lg flex items-center gap-1">
                                     <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
@@ -660,6 +683,13 @@
                                 <span>{{ $event->type_icon }}</span>
                                 <span>{{ $event->type_label }}</span>
                             </span>
+                            @if($isRecurring)
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    <span>🔄</span>
+                                    <span x-show="lang === 'id'">Event Rutin ({{ $recurringLabelId }})</span>
+                                    <span x-show="lang === 'en'">Recurring Event ({{ $recurringLabelEn }})</span>
+                                </span>
+                            @endif
                         </div>
                         <div class="flex justify-between items-start">
                             <h1 class="text-2xl lg:text-3xl font-black text-slate-900 font-outfit">{{ $event->name }}</h1>
@@ -678,13 +708,73 @@
 
                         <div class="space-y-3 text-slate-700">
                             <div class="flex items-start gap-3">
-                                <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                                <div class="space-y-1">
-                                    <div class="text-lg font-black leading-tight">
-                                        <span x-show="lang === 'id'">{{ $dateLabelId }}</span>
-                                        <span x-show="lang === 'en'">{{ $dateLabelEn }}</span>
-                                    </div>
-                                    <div class="text-base font-black leading-tight">{{ $timeRangeLabel }}</div>
+                                <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 mt-0.5 border border-blue-100">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                </div>
+                                <div class="space-y-1.5 flex-1">
+                                    @if($isRecurring)
+                                        {{-- Mode Event Berulang (Multi-Session Recurring) --}}
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-indigo-100 text-indigo-900 border border-indigo-200 shadow-2xs">
+                                                <span>🔄</span>
+                                                <span x-show="lang === 'id'">{{ $recurringLabelId }}</span>
+                                                <span x-show="lang === 'en'">{{ $recurringLabelEn }}</span>
+                                            </span>
+                                            <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100">
+                                                <span x-show="lang === 'id'">Event Rutin (Check-in Berkala)</span>
+                                                <span x-show="lang === 'en'">Recurring Event</span>
+                                            </span>
+                                        </div>
+
+                                        <div class="text-base sm:text-lg font-black leading-tight text-slate-900 pt-0.5 space-y-1">
+                                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider min-w-[70px]" x-show="lang === 'id'">Mulai:</span>
+                                                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider min-w-[70px]" x-show="lang === 'en'">Starts:</span>
+                                                <span class="text-slate-900" x-show="lang === 'id'">{{ $startDateLabelId }}</span>
+                                                <span class="text-slate-900" x-show="lang === 'en'">{{ $startDateLabelEn }}</span>
+                                            </div>
+                                            @if($endDate)
+                                                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                                    <span class="text-xs font-bold text-rose-500 uppercase tracking-wider min-w-[70px]" x-show="lang === 'id'">Berakhir:</span>
+                                                    <span class="text-xs font-bold text-rose-500 uppercase tracking-wider min-w-[70px]" x-show="lang === 'en'">Ends:</span>
+                                                    <span class="text-rose-700" x-show="lang === 'id'">{{ $endDateLabelId }}</span>
+                                                    <span class="text-rose-700" x-show="lang === 'en'">{{ $endDateLabelEn }}</span>
+                                                </div>
+                                            @endif
+                                        </div>
+
+                                        <div class="text-sm font-black text-slate-700 flex items-center gap-1.5 pt-0.5">
+                                            <span class="text-slate-400 font-normal">Waktu:</span>
+                                            <span>{{ $timeRangeLabel }}</span>
+                                        </div>
+                                    @elseif(!$isSameDay && $endDate)
+                                        {{-- Mode Multi-Day Event Reguler --}}
+                                        <div class="text-base sm:text-lg font-black leading-tight text-slate-900 space-y-1">
+                                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider min-w-[70px]" x-show="lang === 'id'">Mulai:</span>
+                                                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider min-w-[70px]" x-show="lang === 'en'">Starts:</span>
+                                                <span class="text-slate-900" x-show="lang === 'id'">{{ $startDateLabelId }}</span>
+                                                <span class="text-slate-900" x-show="lang === 'en'">{{ $startDateLabelEn }}</span>
+                                            </div>
+                                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                                <span class="text-xs font-bold text-rose-500 uppercase tracking-wider min-w-[70px]" x-show="lang === 'id'">Berakhir:</span>
+                                                <span class="text-xs font-bold text-rose-500 uppercase tracking-wider min-w-[70px]" x-show="lang === 'en'">Ends:</span>
+                                                <span class="text-rose-700" x-show="lang === 'id'">{{ $endDateLabelId }}</span>
+                                                <span class="text-rose-700" x-show="lang === 'en'">{{ $endDateLabelEn }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-sm font-black text-slate-700 flex items-center gap-1.5 pt-0.5">
+                                            <span class="text-slate-400 font-normal">Waktu:</span>
+                                            <span>{{ $timeRangeLabel }}</span>
+                                        </div>
+                                    @else
+                                        {{-- Mode Event Reguler 1 Hari --}}
+                                        <div class="text-lg font-black leading-tight text-slate-900">
+                                            <span x-show="lang === 'id'">{{ $startDateLabelId }}</span>
+                                            <span x-show="lang === 'en'">{{ $startDateLabelEn }}</span>
+                                        </div>
+                                        <div class="text-base font-black leading-tight text-slate-700">{{ $timeRangeLabel }}</div>
+                                    @endif
                                 </div>
                             </div>
                             <div class="flex items-start gap-3">
@@ -920,6 +1010,24 @@
                                         <p class="text-[10px] text-emerald-600 font-medium">Langsung dapat E-Voucher setelah registrasi</p>
                                     </div>
                                 </div>
+
+                                @if($isRecurring)
+                                    <div class="flex items-center gap-3 p-3.5 bg-indigo-50/90 rounded-2xl border border-indigo-100 text-indigo-900">
+                                        <div class="w-8 h-8 bg-indigo-600 text-white rounded-xl flex items-center justify-center shrink-0 text-xs font-bold shadow-2xs">
+                                            🔄
+                                        </div>
+                                        <div>
+                                            <p class="text-xs font-black text-indigo-900 uppercase tracking-wider">
+                                                <span x-show="lang === 'id'">Event Rutin ({{ $recurringLabelId }})</span>
+                                                <span x-show="lang === 'en'">Recurring ({{ $recurringLabelEn }})</span>
+                                            </p>
+                                            <p class="text-[10px] text-indigo-700 font-medium">
+                                                <span x-show="lang === 'id'">Registrasi 1x berlaku tiap pekan sampai {{ $endDate ? $endDate->format('d M Y') : 'event berakhir' }}</span>
+                                                <span x-show="lang === 'en'">Valid for every session until {{ $endDate ? $endDate->format('d M Y') : 'event ends' }}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                @endif
 
                                 <div class="space-y-2">
                                     <div class="text-sm font-medium text-slate-500" x-text="selectedCategory ? selectedCategory.name + ' (' + quantity + ' tiket)' : 'Pilih Kategori'"></div>
@@ -1388,6 +1496,23 @@
 
                             <!-- Step 1: Summary & NIK -->
                             <div x-show="step === 1" class="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-blue-900/5 border border-slate-50 space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                                @if($isRecurring)
+                                    <div class="flex items-center gap-3 p-3.5 bg-indigo-50/90 rounded-2xl border border-indigo-100 text-indigo-900">
+                                        <div class="w-8 h-8 bg-indigo-600 text-white rounded-xl flex items-center justify-center shrink-0 text-xs font-bold shadow-2xs">
+                                            🔄
+                                        </div>
+                                        <div>
+                                            <p class="text-xs font-black text-indigo-900 uppercase tracking-wider">
+                                                <span x-show="lang === 'id'">Event Rutin ({{ $recurringLabelId }})</span>
+                                                <span x-show="lang === 'en'">Recurring ({{ $recurringLabelEn }})</span>
+                                            </p>
+                                            <p class="text-[10px] text-indigo-700 font-medium">
+                                                <span x-show="lang === 'id'">1x bayar/daftar berlaku setiap pekan sampai {{ $endDate ? $endDate->format('d M Y') : 'event berakhir' }}</span>
+                                                <span x-show="lang === 'en'">Valid for every session until {{ $endDate ? $endDate->format('d M Y') : 'event ends' }}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                @endif
                                 <div class="space-y-4">
                                     <div class="text-sm font-medium text-slate-500" x-text="selectedCategory ? selectedCategory.name : 'Pilih Tiket'"></div>
                                     <div class="space-y-1.5 pt-2 border-t border-slate-100" x-show="selectedCategory">

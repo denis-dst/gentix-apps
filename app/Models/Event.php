@@ -250,6 +250,69 @@ class Event extends Model
         return (bool) ($this->meta['is_recurring'] ?? false);
     }
 
+    /**
+     * Get human-readable recurring days label, e.g. "Setiap Sabtu" or "Setiap Minggu".
+     */
+    public function getRecurringDayLabel(string $locale = 'id'): string
+    {
+        if (!$this->isRecurring()) {
+            return '';
+        }
+
+        $dayMapId = [
+            'sunday' => 'Minggu',
+            'monday' => 'Senin',
+            'tuesday' => 'Selasa',
+            'wednesday' => 'Rabu',
+            'thursday' => 'Kamis',
+            'friday' => 'Jumat',
+            'saturday' => 'Sabtu',
+        ];
+
+        $dayMapEn = [
+            'sunday' => 'Sunday',
+            'monday' => 'Monday',
+            'tuesday' => 'Tuesday',
+            'wednesday' => 'Wednesday',
+            'thursday' => 'Thursday',
+            'friday' => 'Friday',
+            'saturday' => 'Saturday',
+        ];
+
+        // 1. Check if recurring_day is explicitly set in meta
+        if (!empty($this->meta['recurring_day'])) {
+            $key = strtolower(trim($this->meta['recurring_day']));
+            if ($locale === 'en') {
+                return 'Every ' . ($dayMapEn[$key] ?? ucfirst($key));
+            }
+            return 'Setiap ' . ($dayMapId[$key] ?? ucfirst($key));
+        }
+
+        // 2. Check if recurring_days array is set in meta
+        if (!empty($this->meta['recurring_days']) && is_array($this->meta['recurring_days'])) {
+            $days = [];
+            foreach ($this->meta['recurring_days'] as $d) {
+                $k = strtolower(trim($d));
+                $days[] = $locale === 'en' ? ($dayMapEn[$k] ?? ucfirst($k)) : ($dayMapId[$k] ?? ucfirst($k));
+            }
+            if (!empty($days)) {
+                $prefix = $locale === 'en' ? 'Every ' : 'Setiap ';
+                return $prefix . implode(' & ', $days);
+            }
+        }
+
+        // 3. Fallback to event_start_date day of week
+        if ($this->event_start_date) {
+            $dayKey = strtolower($this->event_start_date->englishDayOfWeek);
+            if ($locale === 'en') {
+                return 'Every ' . ($dayMapEn[$dayKey] ?? $this->event_start_date->englishDayOfWeek);
+            }
+            return 'Setiap ' . ($dayMapId[$dayKey] ?? $this->event_start_date->englishDayOfWeek);
+        }
+
+        return $locale === 'en' ? 'Recurring Event' : 'Event Rutin';
+    }
+
     public function isExpired(): bool
     {
         if (in_array($this->status, ['finished', 'cancelled'])) {

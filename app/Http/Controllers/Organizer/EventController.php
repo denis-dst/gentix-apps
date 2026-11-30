@@ -81,6 +81,7 @@ class EventController extends Controller
             'background_image' => 'nullable|image|max:10240',
             'security_code' => 'nullable|string|size:6',
             'is_recurring' => 'nullable|boolean',
+            'recurring_day' => 'nullable|string|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
             'is_free' => 'nullable|boolean',
             'max_tickets_per_transaction' => 'nullable|integer|min:1',
             'umroh_question_enabled' => 'nullable|boolean',
@@ -124,6 +125,7 @@ class EventController extends Controller
         
         $meta = $this->buildWristbandMeta($request);
         $meta['is_recurring'] = $request->boolean('is_recurring');
+        $meta['recurring_day'] = $request->filled('recurring_day') ? strtolower(trim($request->input('recurring_day'))) : null;
         $proofs = $this->parseRegistrationProofs($request);
         $meta['registration_proofs'] = $proofs;
         $meta['proof_ig_required'] = collect($proofs)->first(fn($p) => $p['id'] === 'proof_ig')['is_required'] ?? false;
@@ -148,6 +150,7 @@ class EventController extends Controller
         $validated['meta'] = $meta;
         unset(
             $validated['is_recurring'],
+            $validated['recurring_day'],
             $validated['wristband_league_name'],
             $validated['wristband_league_logo'],
             $validated['wristband_home_club_logo'],
@@ -207,6 +210,7 @@ class EventController extends Controller
             'background_image' => 'nullable|image|max:10240',
             'security_code' => 'required|string|size:6',
             'is_recurring' => 'nullable|boolean',
+            'recurring_day' => 'nullable|string|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
             'is_free' => 'nullable|boolean',
             'max_tickets_per_transaction' => 'nullable|integer|min:1',
             'umroh_question_enabled' => 'nullable|boolean',
@@ -243,6 +247,7 @@ class EventController extends Controller
 
         $meta = $this->buildWristbandMeta($request, $event->meta ?? []);
         $meta['is_recurring'] = $request->boolean('is_recurring');
+        $meta['recurring_day'] = $request->filled('recurring_day') ? strtolower(trim($request->input('recurring_day'))) : null;
         $proofs = $this->parseRegistrationProofs($request);
         $meta['registration_proofs'] = $proofs;
         $meta['proof_ig_required'] = collect($proofs)->first(fn($p) => $p['id'] === 'proof_ig')['is_required'] ?? false;
@@ -267,6 +272,7 @@ class EventController extends Controller
         $validated['meta'] = $meta;
         unset(
             $validated['is_recurring'],
+            $validated['recurring_day'],
             $validated['wristband_league_name'],
             $validated['wristband_league_logo'],
             $validated['wristband_home_club_logo'],
