@@ -64,19 +64,19 @@
 @endphp
 
 <div class="evoucher-page bg-white text-slate-900 border border-slate-200 shadow-2xl rounded-2xl overflow-hidden mx-auto my-3 sm:my-6 flex flex-row relative max-w-[210mm] w-full"
-     style="page-break-after: always; break-after: page;">
-    
+    style="page-break-after: always; break-after: page;">
+
     {{-- =========================================================
-         LEFT VERTICAL BLACK STRIP (IDENTIX BRANDING)
-         ========================================================= --}}
+    LEFT VERTICAL BLACK STRIP (IDENTIX BRANDING)
+    ========================================================= --}}
     <div class="w-9 sm:w-12 print:w-12 bg-black text-white shrink-0 flex flex-col justify-between items-center py-4 sm:py-6 print:py-6 select-none relative z-10"
-         style="-webkit-print-color-adjust: exact; print-color-adjust: exact; background-color: #000000 !important;">
-        
+        style="-webkit-print-color-adjust: exact; print-color-adjust: exact; background-color: #000000 !important;">
+
         <!-- Top Website URL (Rotated 90 deg) -->
         <div class="pt-2">
             <span style="writing-mode: vertical-rl; transform: rotate(180deg);"
-                  class="text-[8.5px] sm:text-[9px] print:text-[9px] font-black tracking-[0.25em] sm:tracking-[0.3em] text-slate-300 font-mono uppercase inline-block">
-                WWW.IDEN-TIX.COM
+                class="text-[8.5px] sm:text-[9px] print:text-[9px] font-black tracking-[0.25em] sm:tracking-[0.3em] text-slate-300 font-mono uppercase inline-block">
+                WWW.GENTIX-APPS.com
             </span>
         </div>
 
@@ -85,24 +85,30 @@
 
         <!-- Bottom Identix Brand Logo (Rotated 90 deg reading upward) -->
         <div class="pb-2">
-            <div class="flex items-center gap-1.5 sm:gap-2 print:gap-2" style="writing-mode: vertical-rl; transform: rotate(180deg);">
+            <div class="flex items-center gap-1.5 sm:gap-2 print:gap-2"
+                style="writing-mode: vertical-rl; transform: rotate(180deg);">
                 @if($identixLogoUrl)
                     <div class="flex items-center py-1">
-                        <img src="{{ $identixLogoUrl }}" alt="IDENTIX" class="h-5 sm:h-7 print:h-7 w-auto max-w-[100px] sm:max-w-[130px] object-contain">
+                        <img src="{{ $identixLogoUrl }}" alt="IDENTIX"
+                            class="h-5 sm:h-7 print:h-7 w-auto max-w-[100px] sm:max-w-[130px] object-contain">
                     </div>
                 @else
                     <div class="flex items-center gap-1.5">
                         @if($identixIconUrl)
-                            <img src="{{ $identixIconUrl }}" alt="IDENTIX" class="w-3.5 h-3.5 sm:w-4 sm:h-4 print:w-4 print:h-4 object-contain shrink-0">
+                            <img src="{{ $identixIconUrl }}" alt="IDENTIX"
+                                class="w-3.5 h-3.5 sm:w-4 sm:h-4 print:w-4 print:h-4 object-contain shrink-0">
                         @else
                             <!-- Stylized Identix Orange Slashes -->
-                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 print:w-4 print:h-4 text-orange-500 fill-current shrink-0" viewBox="0 0 24 24">
-                                <path d="M4 19h4L14 5H10L4 19zm6 0h4L20 5h-4L10 19z"/>
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 print:w-4 print:h-4 text-orange-500 fill-current shrink-0"
+                                viewBox="0 0 24 24">
+                                <path d="M4 19h4L14 5H10L4 19zm6 0h4L20 5h-4L10 19z" />
                             </svg>
                         @endif
-                        <span class="text-[10px] sm:text-xs print:text-xs font-black tracking-widest text-white uppercase font-outfit">IDENTIX</span>
+                        <span
+                            class="text-[10px] sm:text-xs print:text-xs font-black tracking-widest text-white uppercase font-outfit">IDENTIX</span>
                     </div>
-                    <span class="text-[6px] sm:text-[6.5px] print:text-[6.5px] font-black tracking-[0.15em] sm:tracking-[0.2em] text-orange-400 uppercase">
+                    <span
+                        class="text-[6px] sm:text-[6.5px] print:text-[6.5px] font-black tracking-[0.15em] sm:tracking-[0.2em] text-orange-400 uppercase">
                         TICKETING & FAN ENGAGEMENT
                     </span>
                 @endif
@@ -111,49 +117,51 @@
     </div>
 
     {{-- =========================================================
-         MAIN TICKET CONTENT (RIGHT OF THE STRIP)
-         ========================================================= --}}
+    MAIN TICKET CONTENT (RIGHT OF THE STRIP)
+    ========================================================= --}}
     <div class="flex-1 flex flex-col min-w-0 bg-white">
-        
+
         {{-- =====================================================
-             1. TOP SECTION: BANNER ETIKET DARI PROMOTOR
-             ===================================================== --}}
+        1. TOP SECTION: BANNER ETIKET DARI PROMOTOR
+        ===================================================== --}}
         <div class="relative w-full h-48 sm:h-56 bg-slate-950 overflow-hidden shrink-0 flex items-center justify-center"
-             style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+            style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
             <!-- Ambient blurred backdrop (fills width/height seamlessly with event artwork colors) -->
-            <img src="{{ $bannerUrl }}" 
-                 alt=""
-                 aria-hidden="true"
-                 class="absolute inset-0 w-full h-full object-cover object-center blur-lg scale-110 opacity-50 brightness-75 pointer-events-none"
-                 loading="eager" decoding="async">
+            <img src="{{ $bannerUrl }}" alt="" aria-hidden="true"
+                class="absolute inset-0 w-full h-full object-cover object-center blur-lg scale-110 opacity-50 brightness-75 pointer-events-none"
+                loading="eager" decoding="async">
 
             <!-- Vignette & Gradient for text contrast -->
-            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/30 pointer-events-none z-10"></div>
+            <div
+                class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/30 pointer-events-none z-10">
+            </div>
 
             <!-- Main sharp poster/thumbnail image (100% visible, complete, never cropped) -->
-            <img src="{{ $bannerUrl }}" 
-                 alt="{{ $event->name }}"
-                 class="relative z-10 max-h-full max-w-full w-auto h-auto object-contain object-center drop-shadow-2xl"
-                 loading="eager" decoding="async">
+            <img src="{{ $bannerUrl }}" alt="{{ $event->name }}"
+                class="relative z-10 max-h-full max-w-full w-auto h-auto object-contain object-center drop-shadow-2xl"
+                loading="eager" decoding="async">
 
             <!-- Matchup Header (Soccer / Sport / Team Match) -->
             @if($event->home_team_name && $event->away_team_name)
                 <div class="absolute top-4 left-6 right-6 flex items-center justify-between text-white z-20">
                     <div class="flex items-center gap-3">
                         @if($event->home_team_logo)
-                            <img src="{{ str_starts_with($event->home_team_logo, 'http') ? $event->home_team_logo : asset('storage/' . $event->home_team_logo) }}" 
-                                 class="w-10 h-10 object-contain drop-shadow-md">
+                            <img src="{{ str_starts_with($event->home_team_logo, 'http') ? $event->home_team_logo : asset('storage/' . $event->home_team_logo) }}"
+                                class="w-10 h-10 object-contain drop-shadow-md">
                         @endif
-                        <span class="text-xs sm:text-sm font-black tracking-wider uppercase font-outfit drop-shadow">{{ $event->home_team_name }}</span>
+                        <span
+                            class="text-xs sm:text-sm font-black tracking-wider uppercase font-outfit drop-shadow">{{ $event->home_team_name }}</span>
                     </div>
 
-                    <span class="px-2 py-0.5 bg-rose-600 text-white font-black text-[10px] rounded uppercase tracking-widest shadow-lg">VS</span>
+                    <span
+                        class="px-2 py-0.5 bg-rose-600 text-white font-black text-[10px] rounded uppercase tracking-widest shadow-lg">VS</span>
 
                     <div class="flex items-center gap-3">
-                        <span class="text-xs sm:text-sm font-black tracking-wider uppercase font-outfit drop-shadow">{{ $event->away_team_name }}</span>
+                        <span
+                            class="text-xs sm:text-sm font-black tracking-wider uppercase font-outfit drop-shadow">{{ $event->away_team_name }}</span>
                         @if($event->away_team_logo)
-                            <img src="{{ str_starts_with($event->away_team_logo, 'http') ? $event->away_team_logo : asset('storage/' . $event->away_team_logo) }}" 
-                                 class="w-10 h-10 object-contain drop-shadow-md">
+                            <img src="{{ str_starts_with($event->away_team_logo, 'http') ? $event->away_team_logo : asset('storage/' . $event->away_team_logo) }}"
+                                class="w-10 h-10 object-contain drop-shadow-md">
                         @endif
                     </div>
                 </div>
@@ -161,21 +169,33 @@
 
             <!-- Bottom Banner Badges: Venue, Date, Time -->
             <div class="absolute bottom-3 left-3 right-3 sm:left-6 sm:right-6 space-y-1.5 sm:space-y-2 text-white z-20">
-                <div class="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-black/60 backdrop-blur-sm border border-white/20 text-[10px] sm:text-xs font-bold text-white shadow-sm max-w-full">
+                <div
+                    class="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-black/60 backdrop-blur-sm border border-white/20 text-[10px] sm:text-xs font-bold text-white shadow-sm max-w-full">
                     <svg class="w-3.5 h-3.5 text-rose-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
+                        <path fill-rule="evenodd"
+                            d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+                            clip-rule="evenodd" />
                     </svg>
-                    <span class="uppercase tracking-wide font-extrabold truncate">{{ $event->venue }}, {{ $event->city }}</span>
+                    <span class="uppercase tracking-wide font-extrabold truncate">{{ $event->venue }},
+                        {{ $event->city }}</span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <div class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-md bg-blue-950/80 border border-blue-400/40 text-[9px] sm:text-[10px] font-black uppercase text-blue-100 tracking-wider">
-                        <svg class="w-3 h-3 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <div
+                        class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-md bg-blue-950/80 border border-blue-400/40 text-[9px] sm:text-[10px] font-black uppercase text-blue-100 tracking-wider">
+                        <svg class="w-3 h-3 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
                         <span>{{ $event->event_start_date ? $event->event_start_date->translatedFormat('l, d F Y') : '-' }}</span>
                     </div>
 
-                    <div class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-md bg-rose-950/80 border border-rose-400/40 text-[9px] sm:text-[10px] font-black uppercase text-rose-100 tracking-wider">
-                        <svg class="w-3 h-3 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <div
+                        class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-md bg-rose-950/80 border border-rose-400/40 text-[9px] sm:text-[10px] font-black uppercase text-rose-100 tracking-wider">
+                        <svg class="w-3 h-3 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
                         <span>
                             @if($event->gate_open_at)
                                 KICK OFF / OPEN: {{ $event->gate_open_at->format('H:i') }} WIB
@@ -191,45 +211,54 @@
         </div>
 
         {{-- =====================================================
-             2. MIDDLE SECTION: DETAIL ETIKET & QR CODE
-             ===================================================== --}}
+        2. MIDDLE SECTION: DETAIL ETIKET & QR CODE
+        ===================================================== --}}
         <div class="p-3.5 sm:p-6 print:p-6 flex-1 flex flex-col justify-between">
-            
+
             <!-- Top bar: E-TICKET label & Redeem Info Pill -->
-            <div class="flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-2.5 pb-3 border-b border-dashed border-slate-300">
+            <div
+                class="flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-2.5 pb-3 border-b border-dashed border-slate-300">
                 <div class="flex items-center gap-2.5 shrink-0">
                     <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
                         <!-- Stub Ticket Icon -->
                         <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-base font-black text-slate-900 tracking-wider font-outfit uppercase leading-tight whitespace-nowrap">E-TICKET</div>
-                        <div class="text-[10px] font-black text-slate-500 uppercase tracking-widest truncate">{{ $category->name ?? 'GENERAL' }}</div>
+                        <div
+                            class="text-base font-black text-slate-900 tracking-wider font-outfit uppercase leading-tight whitespace-nowrap">
+                            E-TICKET</div>
+                        <div class="text-[10px] font-black text-slate-500 uppercase tracking-widest truncate">
+                            {{ $category->name ?? 'GENERAL' }}</div>
                     </div>
                 </div>
 
-                <div class="border border-slate-300 bg-slate-50/70 rounded-xl px-3 py-1.5 text-left sm:text-right print:text-right w-full sm:w-auto print:w-auto">
+                <div
+                    class="border border-slate-300 bg-slate-50/70 rounded-xl px-3 py-1.5 text-left sm:text-right print:text-right w-full sm:w-auto print:w-auto">
                     <div class="text-[8.5px] font-black text-slate-700 uppercase tracking-wider leading-snug">
                         @if(($event->purchase_flow ?? 'redeem') === 'redeem')
-                            WAKTU MULAI PENUKARAN: {{ $event->gate_open_at ? $event->gate_open_at->translatedFormat('d F Y • H:i') . ' WIB' : ($event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') . ' WIB' : '-') }}
+                            WAKTU MULAI PENUKARAN:
+                            {{ $event->gate_open_at ? $event->gate_open_at->translatedFormat('d F Y • H:i') . ' WIB' : ($event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') . ' WIB' : '-') }}
                         @else
-                            WAKTU ACARA: {{ $event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') . ' WIB' : ($event->gate_open_at ? $event->gate_open_at->translatedFormat('d F Y • H:i') . ' WIB' : '-') }}
+                            WAKTU ACARA:
+                            {{ $event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') . ' WIB' : ($event->gate_open_at ? $event->gate_open_at->translatedFormat('d F Y • H:i') . ' WIB' : '-') }}
                         @endif
                     </div>
                     <div class="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">
-                        {{ $event->city }} • {{ ($event->purchase_flow ?? 'redeem') === 'redeem' ? 'PENUKARAN WRISTBAND' : 'DIRECT SCAN AT GATE' }}
+                        {{ $event->city }} •
+                        {{ ($event->purchase_flow ?? 'redeem') === 'redeem' ? 'PENUKARAN WRISTBAND' : 'DIRECT SCAN AT GATE' }}
                     </div>
                 </div>
             </div>
 
             <!-- Main Content: Left details + Right QR -->
             <div class="flex flex-col sm:grid print:grid sm:grid-cols-12 print:grid-cols-12 gap-5 pt-3">
-                
+
                 <!-- Left Details (7 cols on desktop/print, full width on mobile) -->
                 <div class="w-full sm:col-span-7 print:col-span-7 space-y-3">
-                    
+
                     @php
                         $gateName = trim((string) ($category?->gates?->first()?->name ?? $event?->gates?->first()?->name ?? ''));
                     @endphp
@@ -238,7 +267,8 @@
                     <div class="grid {{ $gateName !== '' ? 'grid-cols-2' : 'grid-cols-1' }} gap-2.5">
                         <div class="border border-slate-200 bg-slate-50/70 rounded-xl p-2">
                             <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">KATEGORI</div>
-                            <div class="text-xs font-black text-slate-900 uppercase font-outfit truncate">{{ $category->name ?? 'REGULAR' }}</div>
+                            <div class="text-xs font-black text-slate-900 uppercase font-outfit truncate">
+                                {{ $category->name ?? 'REGULAR' }}</div>
                         </div>
                         @if($gateName !== '')
                             <div class="border border-slate-200 bg-slate-50/70 rounded-xl p-2">
@@ -252,7 +282,8 @@
 
                     <!-- Event Name / Match Title -->
                     <div class="pt-0.5">
-                        <h2 class="text-lg sm:text-xl font-black text-slate-950 font-outfit uppercase tracking-tight leading-snug">
+                        <h2
+                            class="text-lg sm:text-xl font-black text-slate-950 font-outfit uppercase tracking-tight leading-snug">
                             @if($event->home_team_name && $event->away_team_name)
                                 {{ $event->home_team_name }} VS {{ $event->away_team_name }}
                             @else
@@ -263,14 +294,19 @@
 
                     <!-- Key-Value rows with rounded black icons -->
                     <div class="space-y-2 pt-1 border-t border-slate-100">
-                        
+
                         <!-- Nama Pembeli / Peserta -->
                         <div class="flex items-start gap-2.5 text-xs">
-                            <div class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            <div
+                                class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">NAMA PEMBELI / PESERTA</div>
+                                <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">NAMA PEMBELI /
+                                    PESERTA</div>
                                 <div class="text-xs font-black text-slate-900 uppercase break-words">
                                     {{ $ticket->visitor_data['name'] ?? $transaction->customer_name }}
                                 </div>
@@ -279,12 +315,18 @@
 
                         <!-- No. Order / Invoice -->
                         <div class="flex items-start gap-2.5 text-xs">
-                            <div class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <div
+                                class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">NO. ORDER / INVOICE</div>
-                                <div class="text-xs font-black text-slate-900 font-mono tracking-wider break-all sm:break-normal">
+                                <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">NO. ORDER /
+                                    INVOICE</div>
+                                <div
+                                    class="text-xs font-black text-slate-900 font-mono tracking-wider break-all sm:break-normal">
                                     {{ $transaction->reference_no }}
                                 </div>
                             </div>
@@ -296,16 +338,22 @@
                             if (is_string($txDate)) {
                                 try {
                                     $txDate = \Carbon\Carbon::parse($txDate);
-                                } catch (\Exception $e) {}
+                                } catch (\Exception $e) {
+                                }
                             }
                         @endphp
                         @if($txDate instanceof \Carbon\CarbonInterface || $txDate instanceof \DateTimeInterface)
                             <div class="flex items-start gap-2.5 text-xs">
-                                <div class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <div
+                                    class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">WAKTU TRANSAKSI PEMBELIAN</div>
+                                    <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">WAKTU
+                                        TRANSAKSI PEMBELIAN</div>
                                     <div class="text-xs font-black text-slate-900 uppercase break-words">
                                         {{ $txDate->translatedFormat('d F Y • H:i') }} WIB
                                     </div>
@@ -315,24 +363,30 @@
 
                         <!-- Tanggal Acara -->
                         <div class="flex items-start gap-2.5 text-xs">
-                            <div class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <div
+                                class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">TANGGAL ACARA</div>
+                                <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">TANGGAL ACARA
+                                </div>
                                 <div class="text-xs font-black text-slate-900 uppercase break-words">
-                                    {{ $event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') : '-' }} WIB
+                                    {{ $event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') : '-' }}
+                                    WIB
                                 </div>
                             </div>
                         </div>
 
                         {{-- =============================================
-                             DYNAMIC CUSTOM DATA & QUESTIONS (ISIAN KUSTOM)
-                             ============================================= --}}
+                        DYNAMIC CUSTOM DATA & QUESTIONS (ISIAN KUSTOM)
+                        ============================================= --}}
                         @php
                             $phoneRenderedInCustom = false;
                             $genderRenderedInCustom = false;
-                            $mainAttendeeName = strtolower(trim((string)($ticket->visitor_data['name'] ?? $transaction->customer_name)));
+                            $mainAttendeeName = strtolower(trim((string) ($ticket->visitor_data['name'] ?? $transaction->customer_name)));
                         @endphp
 
                         @if(!empty($customFields))
@@ -371,7 +425,8 @@
                                     if (is_string($displayAns) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($displayAns))) {
                                         try {
                                             $displayAns = \Carbon\Carbon::parse(trim($displayAns))->translatedFormat('d F Y');
-                                        } catch (\Exception $e) {}
+                                        } catch (\Exception $e) {
+                                        }
                                     }
 
                                     $cfLabel = trim($cf['label'] ?? '');
@@ -379,7 +434,7 @@
 
                                     // Skip redundant identical Name if already shown at the top
                                     $isGenericName = ($cfType === 'name' || preg_match('/^(nama|name|nama\s*lengkap|nama\s*peserta)$/i', $cfLabel));
-                                    if ($isGenericName && strtolower(trim((string)$displayAns)) === $mainAttendeeName) {
+                                    if ($isGenericName && strtolower(trim((string) $displayAns)) === $mainAttendeeName) {
                                         continue;
                                     }
 
@@ -391,13 +446,18 @@
                                         $genderRenderedInCustom = true;
                                     }
                                 @endphp
-                                @if($ans !== null && trim((string)$ans) !== '')
+                                @if($ans !== null && trim((string) $ans) !== '')
                                     <div class="flex items-start gap-2.5 text-xs">
-                                        <div class="w-5 h-5 rounded-md bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                                        <div
+                                            class="w-5 h-5 rounded-md bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                            </svg>
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <div class="text-[8px] font-bold text-amber-600 uppercase tracking-wider">{{ $cf['label'] }}</div>
+                                            <div class="text-[8px] font-bold text-amber-600 uppercase tracking-wider">
+                                                {{ $cf['label'] }}</div>
                                             <div class="text-xs font-black text-slate-900 uppercase break-words">
                                                 {{ $displayAns }}
                                             </div>
@@ -407,8 +467,12 @@
                             @endforeach
                         @elseif(isset($ticket->visitor_data['umroh_answer']) && $ticket->visitor_data['umroh_answer'])
                             <div class="flex items-start gap-2.5 text-xs">
-                                <div class="w-5 h-5 rounded-md bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                                <div
+                                    class="w-5 h-5 rounded-md bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                    </svg>
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <div class="text-[8px] font-bold text-amber-600 uppercase tracking-wider">
@@ -423,12 +487,12 @@
 
                         <!-- Check if phone or gender questions exist in organizer configuration -->
                         @php
-                            $hasPhoneFieldConfigured = collect($customFields)->contains(function($cf) {
+                            $hasPhoneFieldConfigured = collect($customFields)->contains(function ($cf) {
                                 $lbl = strtolower(trim($cf['label'] ?? ''));
                                 return ($cf['type'] ?? '') === 'phone' || preg_match('/wa|whatsapp|hp|handphone|phone|telp|telepon|telpon|ponsel|seluler|kontak/i', $lbl);
                             });
 
-                            $hasGenderFieldConfigured = collect($customFields)->contains(function($cf) {
+                            $hasGenderFieldConfigured = collect($customFields)->contains(function ($cf) {
                                 $lbl = strtolower(trim($cf['label'] ?? ''));
                                 return preg_match('/gender|jenis\s*kelamin/i', $lbl);
                             });
@@ -437,12 +501,17 @@
                         <!-- Optional Gender (only if not configured or already displayed in custom questions) -->
                         @if(!$genderRenderedInCustom && !$hasGenderFieldConfigured && !empty($ticket->visitor_data['gender']))
                             <div class="flex items-start gap-2.5 text-xs">
-                                <div class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                                <div
+                                    class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                    </svg>
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">GENDER</div>
-                                    <div class="text-xs font-black text-slate-900 uppercase break-words">{{ $ticket->visitor_data['gender'] }}</div>
+                                    <div class="text-xs font-black text-slate-900 uppercase break-words">
+                                        {{ $ticket->visitor_data['gender'] }}</div>
                                 </div>
                             </div>
                         @endif
@@ -450,11 +519,16 @@
                         <!-- Optional Phone / WhatsApp (only if not configured or already displayed in custom questions) -->
                         @if(!$phoneRenderedInCustom && !$hasPhoneFieldConfigured && (!empty($ticket->visitor_data['phone']) || !empty($transaction->customer_phone)))
                             <div class="flex items-start gap-2.5 text-xs">
-                                <div class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                                <div
+                                    class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                    </svg>
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">NO. TELEPON / WHATSAPP</div>
+                                    <div class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">NO. TELEPON /
+                                        WHATSAPP</div>
                                     <div class="text-xs font-black text-slate-900 uppercase break-words">
                                         {{ $ticket->visitor_data['phone'] ?? $transaction->customer_phone }}
                                     </div>
@@ -466,8 +540,9 @@
                 </div>
 
                 <!-- Right Details: Price, QR Code, Code string, 1X pill (5 cols on desktop / print, centered card on mobile) -->
-                <div class="w-full sm:col-span-5 print:col-span-5 flex flex-col items-center justify-center sm:justify-start print:justify-start text-center p-4 sm:p-0 print:p-0 bg-slate-50/80 sm:bg-transparent print:bg-transparent border border-slate-200 sm:border-0 print:border-0 rounded-2xl sm:rounded-none print:rounded-none sm:pl-2 print:pl-2">
-                    
+                <div
+                    class="w-full sm:col-span-5 print:col-span-5 flex flex-col items-center justify-center sm:justify-start print:justify-start text-center p-4 sm:p-0 print:p-0 bg-slate-50/80 sm:bg-transparent print:bg-transparent border border-slate-200 sm:border-0 print:border-0 rounded-2xl sm:rounded-none print:rounded-none sm:pl-2 print:pl-2">
+
                     <!-- Category Name & Price -->
                     <div class="text-center w-full mb-2">
                         <div class="text-xs font-black text-slate-900 uppercase font-outfit truncate">
@@ -484,17 +559,18 @@
 
                     <!-- QR Code Box -->
                     <div class="bg-white border-2 border-slate-300 rounded-2xl p-2.5 shadow-sm inline-block mb-2"
-                         style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                        style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
                         {!! QrCode::size(140)->margin(0)->generate($ticket->ticket_code) !!}
                     </div>
 
                     <!-- Code String & 1X pill (Tightly placed directly under QR Code) -->
                     <div class="w-full text-center space-y-1.5">
-                        <div class="font-mono font-black text-xs sm:text-sm print:text-sm text-slate-950 tracking-[0.2em]">
+                        <div
+                            class="font-mono font-black text-xs sm:text-sm print:text-sm text-slate-950 tracking-[0.2em]">
                             {{ $ticket->ticket_code }}
                         </div>
                         <div class="inline-block px-3 py-1 bg-slate-100 border border-slate-300 rounded-lg text-[8.5px] font-black text-slate-700 uppercase tracking-wider text-center whitespace-nowrap"
-                             style="-webkit-print-color-adjust: exact; print-color-adjust: exact; background-color: #f1f5f9 !important;">
+                            style="-webkit-print-color-adjust: exact; print-color-adjust: exact; background-color: #f1f5f9 !important;">
                             TIKET HANYA DAPAT DIGUNAKAN 1X{{ $event->isRecurring() ? ' PADA HARI YANG SAMA' : '' }}
                         </div>
                     </div>
@@ -503,20 +579,27 @@
 
             <!-- Notice / Evoucher Info if configured on event -->
             @if($event->evoucher_info)
-                <div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-                    <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div
+                    class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
+                    <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
                     <div class="text-[10px] font-medium leading-relaxed">
-                        <strong class="font-black uppercase tracking-wider block text-amber-950 mb-0.5">Informasi Tambahan:</strong>
+                        <strong class="font-black uppercase tracking-wider block text-amber-950 mb-0.5">Informasi
+                            Tambahan:</strong>
                         {!! nl2br(e($event->evoucher_info)) !!}
                     </div>
                 </div>
             @endif
 
             {{-- =====================================================
-                 3. BOTTOM SECTION: SYARAT & KETENTUAN + PROMOTOR LOGO
-                 ===================================================== --}}
-            <div class="mt-4 pt-3 border-t border-dashed border-slate-300 flex flex-col sm:grid print:grid sm:grid-cols-12 print:grid-cols-12 gap-4 items-stretch sm:items-start print:items-start">
-                
+            3. BOTTOM SECTION: SYARAT & KETENTUAN + PROMOTOR LOGO
+            ===================================================== --}}
+            <div
+                class="mt-4 pt-3 border-t border-dashed border-slate-300 flex flex-col sm:grid print:grid sm:grid-cols-12 print:grid-cols-12 gap-4 items-stretch sm:items-start print:items-start">
+
                 <!-- Left: Terms and Conditions List (8 cols on desktop / print) -->
                 <div class="w-full order-2 sm:order-1 print:order-1 sm:col-span-8 print:col-span-8">
                     <h3 class="text-[10px] font-black text-slate-900 uppercase tracking-wider font-outfit mb-1.5">
@@ -532,37 +615,44 @@
                             <li>E-ticket yang sah adalah yang dibeli melalui website resmi identix.</li>
                             <li>Pembelian tiket dapat dibatasi per NIK / transaksi sesuai ketentuan penyelenggara.</li>
                             <li>Harap membawa kartu identitas asli dan E-ticket pada saat memasuki venue acara.</li>
-                            <li>E-ticket ini sebagai TIKET TANDA MASUK dan selanjutnya akan di-scan barcode di gate stadion / venue sesuai jenis kategori tiket.</li>
+                            <li>E-ticket ini sebagai TIKET TANDA MASUK dan selanjutnya akan di-scan barcode di gate stadion
+                                / venue sesuai jenis kategori tiket.</li>
                             <li>E-ticket hanya berlaku untuk sekali masuk (1x use).</li>
                             <li>Penyelenggara memiliki hak untuk:
                                 <ul class="list-disc pl-3 mt-0.5 space-y-0.5">
                                     <li>Melarang masuk pengunjung jika E-ticket telah dipergunakan oleh orang lain.</li>
-                                    <li>Melarang masuk pengunjung ke dalam stadion/venue jika E-ticket yang digunakan tidak valid.</li>
-                                    <li>Memproses hukum pengunjung yang memalsukan atau mendapatkan tiket secara ilegal.</li>
+                                    <li>Melarang masuk pengunjung ke dalam stadion/venue jika E-ticket yang digunakan tidak
+                                        valid.</li>
+                                    <li>Memproses hukum pengunjung yang memalsukan atau mendapatkan tiket secara ilegal.
+                                    </li>
                                 </ul>
                             </li>
-                            <li>Pihak penyelenggara berhak menindak tegas penonton apabila tidak mematuhi protokol dan tata tertib.</li>
-                            <li>E-ticket yang sudah dibeli / didaftarkan tidak dapat dikembalikan atau dibatalkan (non-refundable).</li>
-                            <li>Dilarang membawa senjata tajam, obat-obatan terlarang, narkoba, miras, flare, atau barang berbahaya lainnya.</li>
+                            <li>Pihak penyelenggara berhak menindak tegas penonton apabila tidak mematuhi protokol dan tata
+                                tertib.</li>
+                            <li>E-ticket yang sudah dibeli / didaftarkan tidak dapat dikembalikan atau dibatalkan
+                                (non-refundable).</li>
+                            <li>Dilarang membawa senjata tajam, obat-obatan terlarang, narkoba, miras, flare, atau barang
+                                berbahaya lainnya.</li>
                         </ol>
                     @endif
                 </div>
 
                 <!-- Right: Organized By Promotor Box (4 cols on desktop / print, full width on mobile) -->
                 <div class="w-full order-1 sm:order-2 print:order-2 sm:col-span-4 print:col-span-4 border border-slate-300 rounded-xl overflow-hidden bg-white text-center flex flex-col justify-between"
-                     style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
-                    <div class="bg-slate-50 border-b border-slate-200 py-1 px-2 text-[7.5px] font-black uppercase text-slate-500 tracking-widest">
+                    style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                    <div
+                        class="bg-slate-50 border-b border-slate-200 py-1 px-2 text-[7.5px] font-black uppercase text-slate-500 tracking-widest">
                         ORGANIZED BY :
                     </div>
-                    
+
                     <div class="p-3 min-h-[60px] sm:min-h-[70px] flex items-center justify-center">
                         @if($tenantLogoUrl)
-                            <img src="{{ $tenantLogoUrl }}" 
-                                 alt="{{ $tenant->name ?? 'Promotor' }}" 
-                                 class="max-h-12 sm:max-h-14 max-w-full object-contain mx-auto">
+                            <img src="{{ $tenantLogoUrl }}" alt="{{ $tenant->name ?? 'Promotor' }}"
+                                class="max-h-12 sm:max-h-14 max-w-full object-contain mx-auto">
                         @else
                             <div class="space-y-1">
-                                <div class="w-8 h-8 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center mx-auto shadow-sm">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center mx-auto shadow-sm">
                                     {{ strtoupper(substr($tenant->name ?? 'ORG', 0, 2)) }}
                                 </div>
                                 <div class="text-[9px] font-black text-slate-900 uppercase font-outfit truncate px-1">

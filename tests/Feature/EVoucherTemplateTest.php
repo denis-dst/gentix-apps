@@ -134,7 +134,7 @@ class EVoucherTemplateTest extends TestCase
         $response->assertStatus(200);
 
         // Branding
-        $response->assertSee('WWW.IDEN-TIX.COM');
+        $response->assertSee('WWW.GENTIX-APPS.com');
         $response->assertSee('IDENTIX');
         $response->assertSee('TICKETING & FAN ENGAGEMENT', false);
 
@@ -165,7 +165,7 @@ class EVoucherTemplateTest extends TestCase
         $response = $this->get(route('evoucher.public', $this->transaction->reference_no));
 
         $response->assertStatus(200);
-        $response->assertSee('WWW.IDEN-TIX.COM');
+        $response->assertSee('WWW.GENTIX-APPS.com');
         $response->assertSee('IDENTIX');
         $response->assertSee('VIP TIMUR');
         $response->assertSee('Ukuran Jersey');
