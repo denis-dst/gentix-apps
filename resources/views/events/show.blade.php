@@ -714,19 +714,7 @@
                                 <div class="space-y-1.5 flex-1">
                                     @if($isRecurring)
                                         {{-- Mode Event Berulang (Multi-Session Recurring) --}}
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-indigo-100 text-indigo-900 border border-indigo-200 shadow-2xs">
-                                                <span>🔄</span>
-                                                <span x-show="lang === 'id'">{{ $recurringLabelId }}</span>
-                                                <span x-show="lang === 'en'">{{ $recurringLabelEn }}</span>
-                                            </span>
-                                            <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100">
-                                                <span x-show="lang === 'id'">Event Rutin (Check-in Berkala)</span>
-                                                <span x-show="lang === 'en'">Recurring Event</span>
-                                            </span>
-                                        </div>
-
-                                        <div class="text-base sm:text-lg font-black leading-tight text-slate-900 pt-0.5 space-y-1">
+                                        <div class="text-base sm:text-lg font-black leading-tight text-slate-900 space-y-1">
                                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider min-w-[70px]" x-show="lang === 'id'">Mulai:</span>
                                                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider min-w-[70px]" x-show="lang === 'en'">Starts:</span>
@@ -743,9 +731,16 @@
                                             @endif
                                         </div>
 
-                                        <div class="text-sm font-black text-slate-700 flex items-center gap-1.5 pt-0.5">
-                                            <span class="text-slate-400 font-normal">Waktu:</span>
-                                            <span>{{ $timeRangeLabel }}</span>
+                                        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-indigo-100 text-indigo-900 border border-indigo-200 shadow-2xs">
+                                                <span>🔄</span>
+                                                <span x-show="lang === 'id'">{{ $recurringLabelId }} (Pukul {{ $timeRangeLabel }})</span>
+                                                <span x-show="lang === 'en'">{{ $recurringLabelEn }} ({{ $timeRangeLabel }})</span>
+                                            </span>
+                                            <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100">
+                                                <span x-show="lang === 'id'">Event Rutin (Check-in Berkala)</span>
+                                                <span x-show="lang === 'en'">Recurring Event</span>
+                                            </span>
                                         </div>
                                     @elseif(!$isSameDay && $endDate)
                                         {{-- Mode Multi-Day Event Reguler --}}
