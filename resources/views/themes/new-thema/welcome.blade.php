@@ -277,7 +277,13 @@
                                     </h2>
                                     <p class="text-xs sm:text-sm text-slate-300 font-medium flex items-center gap-2">
                                         <svg class="w-4 h-4 text-orange-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                        <span>{{ $slideEvent->event_start_date->isoFormat('dddd, D MMMM Y • HH:mm') }} WIB</span>
+                                        <span>
+                                            @if($slideEvent->isMonthOnlyDate())
+                                                {{ $slideEvent->isSameMonthYear() ? $slideEvent->formatMonthYear('start', 'id') : $slideEvent->formatMonthYear('start', 'id') . ' - ' . $slideEvent->formatMonthYear('end', 'id') }}
+                                            @else
+                                                {{ $slideEvent->event_start_date->isoFormat('dddd, D MMMM Y • HH:mm') }} WIB
+                                            @endif
+                                        </span>
                                     </p>
                                     <div class="pt-2 flex items-center gap-3">
                                         <a href="{{ route('events.show', $slideEvent->slug) }}" class="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-orange-600/30 transition transform hover:-translate-y-0.5">
@@ -513,7 +519,13 @@
                                 <!-- Date & Time Badge -->
                                 <div class="flex items-center gap-1.5 text-xs font-bold text-blue-600 mb-2.5">
                                     <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                    <span>{{ $event->event_start_date->isoFormat('ddd, D MMM Y') }}</span>
+                                    <span>
+                                        @if($event->isMonthOnlyDate())
+                                            {{ $event->isSameMonthYear() ? $event->formatMonthYear('start', 'id') : $event->formatMonthYear('start', 'id') . ' - ' . $event->formatMonthYear('end', 'id') }}
+                                        @else
+                                            {{ $event->event_start_date->isoFormat('ddd, D MMM Y') }}
+                                        @endif
+                                    </span>
                                 </div>
 
                                 <!-- Event Title -->

@@ -569,22 +569,30 @@
 
         $startDate = $event->event_start_date;
         $endDate = $event->event_end_date;
+        $isMonthOnly = $event->isMonthOnlyDate();
 
-        $startDateLabelId = $dayNamesId[$startDate->englishDayOfWeek] . ', ' . $startDate->format('d') . ' ' . $monthNamesId[(int) $startDate->format('n')] . ' ' . $startDate->format('Y');
-        $startDateLabelEn = $startDate->format('l, d F Y');
+        if ($isMonthOnly) {
+            $startDateLabelId = $event->formatMonthYear('start', 'id');
+            $startDateLabelEn = $event->formatMonthYear('start', 'en');
+            $endDateLabelId = $endDate ? $event->formatMonthYear('end', 'id') : null;
+            $endDateLabelEn = $endDate ? $event->formatMonthYear('end', 'en') : null;
+        } else {
+            $startDateLabelId = $dayNamesId[$startDate->englishDayOfWeek] . ', ' . $startDate->format('d') . ' ' . $monthNamesId[(int) $startDate->format('n')] . ' ' . $startDate->format('Y');
+            $startDateLabelEn = $startDate->format('l, d F Y');
 
-        $endDateLabelId = null;
-        $endDateLabelEn = null;
-        if ($endDate) {
-            $endDateLabelId = $dayNamesId[$endDate->englishDayOfWeek] . ', ' . $endDate->format('d') . ' ' . $monthNamesId[(int) $endDate->format('n')] . ' ' . $endDate->format('Y');
-            $endDateLabelEn = $endDate->format('l, d F Y');
+            $endDateLabelId = null;
+            $endDateLabelEn = null;
+            if ($endDate) {
+                $endDateLabelId = $dayNamesId[$endDate->englishDayOfWeek] . ', ' . $endDate->format('d') . ' ' . $monthNamesId[(int) $endDate->format('n')] . ' ' . $endDate->format('Y');
+                $endDateLabelEn = $endDate->format('l, d F Y');
+            }
         }
 
         $dateLabelId = $startDateLabelId;
         $dateLabelEn = $startDateLabelEn;
 
         $isRecurring = $event->isRecurring();
-        $isSameDay = $endDate ? $startDate->isSameDay($endDate) : true;
+        $isSameDay = $isMonthOnly ? $event->isSameMonthYear() : ($endDate ? $startDate->isSameDay($endDate) : true);
 
         $recurringLabelId = $event->getRecurringDayLabel('id');
         $recurringLabelEn = $event->getRecurringDayLabel('en');
@@ -758,17 +766,21 @@
                                                 <span class="text-rose-700" x-show="lang === 'en'">{{ $endDateLabelEn }}</span>
                                             </div>
                                         </div>
-                                        <div class="text-sm font-black text-slate-700 flex items-center gap-1.5 pt-0.5">
-                                            <span class="text-slate-400 font-normal">Waktu:</span>
-                                            <span>{{ $timeRangeLabel }}</span>
-                                        </div>
+                                        @if(!$isMonthOnly)
+                                            <div class="text-sm font-black text-slate-700 flex items-center gap-1.5 pt-0.5">
+                                                <span class="text-slate-400 font-normal">Waktu:</span>
+                                                <span>{{ $timeRangeLabel }}</span>
+                                            </div>
+                                        @endif
                                     @else
                                         {{-- Mode Event Reguler 1 Hari --}}
                                         <div class="text-lg font-black leading-tight text-slate-900">
                                             <span x-show="lang === 'id'">{{ $startDateLabelId }}</span>
                                             <span x-show="lang === 'en'">{{ $startDateLabelEn }}</span>
                                         </div>
-                                        <div class="text-base font-black leading-tight text-slate-700">{{ $timeRangeLabel }}</div>
+                                        @if(!$isMonthOnly)
+                                            <div class="text-base font-black leading-tight text-slate-700">{{ $timeRangeLabel }}</div>
+                                        @endif
                                     @endif
                                 </div>
                             </div>

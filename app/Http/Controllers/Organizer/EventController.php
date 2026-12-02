@@ -69,15 +69,25 @@ class EventController extends Controller
         // Filter out empty/invalid file uploads before validation to prevent Laravel from failing on nullable fields
         $this->filterEmptyFileUploads($request);
 
-        $validated = $request->validate([
+        $isMonthOnly = $request->boolean('date_month_only');
+        $dateRules = $isMonthOnly
+            ? [
+                'event_start_month' => 'required|date_format:Y-m',
+                'event_end_month' => 'required|date_format:Y-m|after_or_equal:event_start_month',
+            ]
+            : [
+                'event_start_date' => 'required|date',
+                'event_end_date' => 'required|date|after_or_equal:event_start_date',
+            ];
+
+        $validated = $request->validate(array_merge($dateRules, [
             'name' => 'required|string|max:255',
             'venue' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:255',
             'google_maps_url' => 'nullable|url|max:2048',
             'description' => 'nullable|string',
             'terms_conditions' => 'nullable|string',
-            'event_start_date' => 'required|date',
-            'event_end_date' => 'required|date|after_or_equal:event_start_date',
+            'date_month_only' => 'nullable|boolean',
             'background_image' => 'nullable|image|max:10240',
             'security_code' => 'nullable|string|size:6',
             'is_recurring' => 'nullable|boolean',
@@ -110,7 +120,11 @@ class EventController extends Controller
             'custom_fields_json' => 'nullable|string',
             'type' => 'nullable|string|in:concert,sport,festival,seminar,other',
             'status' => 'nullable|string|in:draft,published,private,cancelled,finished',
-        ]);
+        ]));
+
+        $resolvedDates = $this->resolveEventDates($request);
+        $validated['event_start_date'] = $resolvedDates['event_start_date'];
+        $validated['event_end_date'] = $resolvedDates['event_end_date'];
 
         $validated['type'] = $request->input('type', 'concert');
         $validated['type'] = $request->input('type', $event->type ?? 'concert');
@@ -124,6 +138,7 @@ class EventController extends Controller
         $validated['slug'] = \Illuminate\Support\Str::slug($validated['name']) . '-' . rand(1000, 9999);
         
         $meta = $this->buildWristbandMeta($request);
+        $meta['date_month_only'] = $resolvedDates['date_month_only'];
         $meta['is_recurring'] = $request->boolean('is_recurring');
         $meta['recurring_day'] = $request->filled('recurring_day') ? strtolower(trim($request->input('recurring_day'))) : null;
         $proofs = $this->parseRegistrationProofs($request);
@@ -155,6 +170,9 @@ class EventController extends Controller
 
         $validated['meta'] = $meta;
         unset(
+            $validated['date_month_only'],
+            $validated['event_start_month'],
+            $validated['event_end_month'],
             $validated['is_recurring'],
             $validated['recurring_day'],
             $validated['wristband_league_name'],
@@ -202,15 +220,25 @@ class EventController extends Controller
         // Only remove empty file inputs when no file was chosen
         $this->filterEmptyFileUploads($request);
 
-        $validated = $request->validate([
+        $isMonthOnly = $request->boolean('date_month_only');
+        $dateRules = $isMonthOnly
+            ? [
+                'event_start_month' => 'required|date_format:Y-m',
+                'event_end_month' => 'required|date_format:Y-m|after_or_equal:event_start_month',
+            ]
+            : [
+                'event_start_date' => 'required|date',
+                'event_end_date' => 'required|date|after_or_equal:event_start_date',
+            ];
+
+        $validated = $request->validate(array_merge($dateRules, [
             'name' => 'required|string|max:255',
             'venue' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:255',
             'google_maps_url' => 'nullable|url|max:2048',
             'description' => 'nullable|string',
             'terms_conditions' => 'nullable|string',
-            'event_start_date' => 'required|date',
-            'event_end_date' => 'required|date|after_or_equal:event_start_date',
+            'date_month_only' => 'nullable|boolean',
             'type' => 'nullable|string|in:concert,sport,festival,seminar,other',
             'status' => 'required|in:draft,published,private,cancelled,finished',
             'background_image' => 'nullable|image|max:10240',
@@ -243,7 +271,11 @@ class EventController extends Controller
             'evoucher_page_mode' => 'nullable|in:1_page,multi_page',
             'attendee_gender_type' => 'nullable|in:disabled,general,islamic',
             'custom_fields_json' => 'nullable|string',
-        ]);
+        ]));
+
+        $resolvedDates = $this->resolveEventDates($request);
+        $validated['event_start_date'] = $resolvedDates['event_start_date'];
+        $validated['event_end_date'] = $resolvedDates['event_end_date'];
 
         $validated['type'] = $request->input('type', $event->type ?? 'concert');
         $validated['is_free'] = $request->boolean('is_free');
@@ -252,6 +284,7 @@ class EventController extends Controller
         $validated['thermal_paper_height_mm'] = $request->integer('thermal_paper_height_mm', 160);
 
         $meta = $this->buildWristbandMeta($request, $event->meta ?? []);
+        $meta['date_month_only'] = $resolvedDates['date_month_only'];
         $meta['is_recurring'] = $request->boolean('is_recurring');
         $meta['recurring_day'] = $request->filled('recurring_day') ? strtolower(trim($request->input('recurring_day'))) : null;
         $proofs = $this->parseRegistrationProofs($request);
@@ -283,6 +316,9 @@ class EventController extends Controller
 
         $validated['meta'] = $meta;
         unset(
+            $validated['date_month_only'],
+            $validated['event_start_month'],
+            $validated['event_end_month'],
             $validated['is_recurring'],
             $validated['recurring_day'],
             $validated['wristband_league_name'],
@@ -396,6 +432,29 @@ class EventController extends Controller
             }
         }
         return $proofs;
+    }
+
+    /**
+     * Resolve event start/end datetimes from either exact datetime inputs or month+year inputs.
+     */
+    private function resolveEventDates(Request $request): array
+    {
+        if ($request->boolean('date_month_only')) {
+            $start = \Carbon\Carbon::createFromFormat('Y-m', $request->input('event_start_month'))->startOfMonth();
+            $end = \Carbon\Carbon::createFromFormat('Y-m', $request->input('event_end_month'))->endOfMonth();
+
+            return [
+                'event_start_date' => $start,
+                'event_end_date' => $end,
+                'date_month_only' => true,
+            ];
+        }
+
+        return [
+            'event_start_date' => \Carbon\Carbon::parse($request->input('event_start_date')),
+            'event_end_date' => \Carbon\Carbon::parse($request->input('event_end_date')),
+            'date_month_only' => false,
+        ];
     }
 
     /**

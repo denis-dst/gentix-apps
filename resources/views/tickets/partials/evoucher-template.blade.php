@@ -186,9 +186,16 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
-                        <span>{{ $event->event_start_date ? $event->event_start_date->translatedFormat('l, d F Y') : '-' }}</span>
+                        <span>
+                            @if($event->isMonthOnlyDate())
+                                {{ $event->isSameMonthYear() ? $event->formatMonthYear('start', 'id') : $event->formatMonthYear('start', 'id') . ' - ' . $event->formatMonthYear('end', 'id') }}
+                            @else
+                                {{ $event->event_start_date ? $event->event_start_date->translatedFormat('l, d F Y') : '-' }}
+                            @endif
+                        </span>
                     </div>
 
+                    @if(!$event->isMonthOnlyDate() || $event->gate_open_at)
                     <div
                         class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-md bg-rose-950/80 border border-rose-400/40 text-[9px] sm:text-[10px] font-black uppercase text-rose-100 tracking-wider">
                         <svg class="w-3 h-3 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -205,6 +212,7 @@
                             @endif
                         </span>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -239,10 +247,20 @@
                     <div class="text-[8.5px] font-black text-slate-700 uppercase tracking-wider leading-snug">
                         @if(($event->purchase_flow ?? 'redeem') === 'redeem')
                             WAKTU MULAI PENUKARAN:
-                            {{ $event->gate_open_at ? $event->gate_open_at->translatedFormat('d F Y • H:i') . ' WIB' : ($event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') . ' WIB' : '-') }}
+                            @if($event->gate_open_at)
+                                {{ $event->gate_open_at->translatedFormat('d F Y • H:i') . ' WIB' }}
+                            @elseif($event->isMonthOnlyDate())
+                                {{ $event->isSameMonthYear() ? $event->formatMonthYear('start', 'id') : $event->formatMonthYear('start', 'id') . ' - ' . $event->formatMonthYear('end', 'id') }}
+                            @else
+                                {{ $event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') . ' WIB' : '-' }}
+                            @endif
                         @else
                             WAKTU ACARA:
-                            {{ $event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') . ' WIB' : ($event->gate_open_at ? $event->gate_open_at->translatedFormat('d F Y • H:i') . ' WIB' : '-') }}
+                            @if($event->isMonthOnlyDate())
+                                {{ $event->isSameMonthYear() ? $event->formatMonthYear('start', 'id') : $event->formatMonthYear('start', 'id') . ' - ' . $event->formatMonthYear('end', 'id') }}
+                            @else
+                                {{ $event->event_start_date ? $event->event_start_date->translatedFormat('d F Y • H:i') . ' WIB' : ($event->gate_open_at ? $event->gate_open_at->translatedFormat('d F Y • H:i') . ' WIB' : '-') }}
+                            @endif
                         @endif
                     </div>
                     <div class="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">

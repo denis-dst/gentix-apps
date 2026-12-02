@@ -423,10 +423,17 @@
                             ];
 
                             $startDate = $event->event_start_date;
-                            $dayName = $dayNamesId[$startDate->englishDayOfWeek] ?? $startDate->format('D');
-                            $monthName = $monthNamesId[(int)$startDate->format('n')] ?? $startDate->format('M');
-                            $formattedDate = $dayName . ', ' . $startDate->format('d') . ' ' . $monthName . ' ' . $startDate->format('Y');
-                            $formattedTime = $startDate->format('H:i') . ' WIB';
+                            if ($event->isMonthOnlyDate()) {
+                                $formattedDate = $event->isSameMonthYear()
+                                    ? $event->formatMonthYear('start', 'id')
+                                    : $event->formatMonthYear('start', 'id') . ' - ' . $event->formatMonthYear('end', 'id');
+                                $formattedTime = null;
+                            } else {
+                                $dayName = $dayNamesId[$startDate->englishDayOfWeek] ?? $startDate->format('D');
+                                $monthName = $monthNamesId[(int)$startDate->format('n')] ?? $startDate->format('M');
+                                $formattedDate = $dayName . ', ' . $startDate->format('d') . ' ' . $monthName . ' ' . $startDate->format('Y');
+                                $formattedTime = $startDate->format('H:i') . ' WIB';
+                            }
 
                             $minPrice = $event->ticketCategories->where('is_active', true)->min('price');
                             $isSoldOut = $event->ticketCategories->isNotEmpty() && $event->ticketCategories->every(function($cat) {

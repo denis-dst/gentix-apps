@@ -436,6 +436,40 @@ class Event extends Model
         return $locale === 'en' ? 'Recurring Event' : 'Event Rutin';
     }
 
+    public function isMonthOnlyDate(): bool
+    {
+        return (bool) ($this->meta['date_month_only'] ?? false);
+    }
+
+    public function formatMonthYear(string $which = 'start', string $locale = 'id'): string
+    {
+        $date = $which === 'end' ? $this->event_end_date : $this->event_start_date;
+        if (!$date) {
+            return '-';
+        }
+
+        if ($locale === 'en') {
+            return $date->format('F Y');
+        }
+
+        $monthsId = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        return ($monthsId[(int) $date->format('n')] ?? $date->format('F')) . ' ' . $date->format('Y');
+    }
+
+    public function isSameMonthYear(): bool
+    {
+        if (!$this->event_start_date || !$this->event_end_date) {
+            return true;
+        }
+
+        return $this->event_start_date->format('Y-m') === $this->event_end_date->format('Y-m');
+    }
+
     public function isExpired(): bool
     {
         if (in_array($this->status, ['finished', 'cancelled'])) {

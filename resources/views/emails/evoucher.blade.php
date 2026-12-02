@@ -90,7 +90,13 @@
 
             <div class="event-card">
                 <div class="event-title">{{ $transaction->event->name }}</div>
-                <div class="event-detail">{{ $transaction->event->event_start_date->format('l, d F Y') }} | Kick-off {{ $transaction->event->event_start_date->format('H:i') }} WIB</div>
+                <div class="event-detail">
+                    @if($transaction->event->isMonthOnlyDate())
+                        {{ $transaction->event->isSameMonthYear() ? $transaction->event->formatMonthYear('start', 'id') : $transaction->event->formatMonthYear('start', 'id') . ' - ' . $transaction->event->formatMonthYear('end', 'id') }}
+                    @else
+                        {{ $transaction->event->event_start_date->format('l, d F Y') }} | Kick-off {{ $transaction->event->event_start_date->format('H:i') }} WIB
+                    @endif
+                </div>
                 <div class="event-detail">{{ trim(collect([$transaction->event->venue, $transaction->event->city])->filter()->implode(', ')) ?: 'Lokasi akan diumumkan' }}</div>
             </div>
 
