@@ -69,4 +69,53 @@ class Ticket extends Model
     {
         return $this->hasMany(GateLog::class);
     }
+
+    /**
+     * Resolve the attendee's answer for a given custom field ID, with fallback to transaction preferences.
+     */
+    public function getCustomAnswer(string $fieldId): ?string
+    {
+        $visitorData = is_array($this->visitor_data) ? $this->visitor_data : [];
+        $customAnswers = is_array($visitorData['custom_answers'] ?? null) ? $visitorData['custom_answers'] : [];
+
+        $answer = $fieldId !== '' ? ($customAnswers[$fieldId] ?? null) : null;
+
+        if (($answer === null || trim((string) $answer) === '') && $this->transaction && !empty($this->transaction->payment_reference)) {
+            $decoded = json_decode($this->transaction->payment_reference, true);
+            if (is_array($decoded) && is_array($decoded['custom_answers'] ?? null)) {
+                $answer = $decoded['custom_answers'][$fieldId] ?? null;
+            }
+        }
+
+        $event = $this->event;
+        if (($answer === null || trim((string) $answer) === '') && $event && count($event->getCustomFields()) === 1) {
+            $answer = $visitorData['umroh_answer'] ?? ($this->transaction->customer_umroh_answer ?? null);
+        }
+
+        $trimmed = trim((string) $answer);
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
+    /**
+     * Determine whether this ticket chose "Online" for the "Jenis Kehadiran" custom question.
+     */
+    public function isOnlineAttendance(): bool
+    {
+        $event = $this->event;
+        if (!$event) {
+            return false;
+        }
+
+        $attendanceField = $event->findAttendanceCustomField();
+        if (!$attendanceField) {
+            return false;
+        }
+
+        $answer = $this->getCustomAnswer((string) ($attendanceField['id'] ?? ''));
+        if ($answer === null) {
+            return false;
+        }
+
+        return (bool) preg_match('/^online\b/i', $answer);
+    }
 }

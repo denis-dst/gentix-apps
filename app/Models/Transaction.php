@@ -141,4 +141,84 @@ class Transaction extends Model
     {
         return !$this->isGateWristband();
     }
+
+    /**
+     * Active (non-void) tickets that do NOT attend online (require E-Voucher).
+     */
+    public function getOfflineTickets()
+    {
+        return $this->tickets
+            ->where('status', '!=', 'void')
+            ->filter(fn (Ticket $ticket) => !$ticket->isOnlineAttendance())
+            ->values();
+    }
+
+    /**
+     * Active (non-void) tickets whose "Jenis Kehadiran" answer is "Online".
+     */
+    public function getOnlineTickets()
+    {
+        return $this->tickets
+            ->where('status', '!=', 'void')
+            ->filter(fn (Ticket $ticket) => $ticket->isOnlineAttendance())
+            ->values();
+    }
+
+    /**
+     * True when every active ticket in this transaction is Online (no E-Voucher needed at all).
+     */
+    public function isOnlineAttendanceOnly(): bool
+    {
+        $event = $this->event;
+        if (!$event || !$event->findAttendanceCustomField()) {
+            return false;
+        }
+
+        $activeTickets = $this->tickets->where('status', '!=', 'void');
+        if ($activeTickets->isNotEmpty()) {
+            return $activeTickets->every(fn (Ticket $ticket) => $ticket->isOnlineAttendance());
+        }
+
+        return $this->hasOnlineAttendanceInTransactionAnswers();
+    }
+
+    /**
+     * True when at least one active ticket (or pending transaction payload) selected Online attendance.
+     */
+    public function hasOnlineAttendance(): bool
+    {
+        $event = $this->event;
+        if (!$event || !$event->findAttendanceCustomField()) {
+            return false;
+        }
+
+        $activeTickets = $this->tickets->where('status', '!=', 'void');
+        if ($activeTickets->isNotEmpty()) {
+            return $activeTickets->contains(fn (Ticket $ticket) => $ticket->isOnlineAttendance());
+        }
+
+        return $this->hasOnlineAttendanceInTransactionAnswers();
+    }
+
+    private function hasOnlineAttendanceInTransactionAnswers(): bool
+    {
+        $attendanceField = $this->event?->findAttendanceCustomField();
+        if (!$attendanceField) {
+            return false;
+        }
+
+        $fieldId = (string) ($attendanceField['id'] ?? '');
+        if ($fieldId === '' || empty($this->payment_reference)) {
+            return false;
+        }
+
+        $decoded = json_decode($this->payment_reference, true);
+        if (!is_array($decoded) || !is_array($decoded['custom_answers'] ?? null)) {
+            return false;
+        }
+
+        $answer = trim((string) ($decoded['custom_answers'][$fieldId] ?? ''));
+
+        return $answer !== '' && (bool) preg_match('/^online\b/i', $answer);
+    }
 }

@@ -236,6 +236,7 @@ class Event extends Model
                     'options' => $f['options'] ?? [],
                     'is_required' => !empty($f['is_required']),
                     'show_in_evoucher' => isset($f['show_in_evoucher']) ? (bool) $f['show_in_evoucher'] : true,
+                    'online_instruction' => $f['online_instruction'] ?? '',
                 ];
             }, $this->meta['custom_fields']);
         }
@@ -258,11 +259,108 @@ class Event extends Model
                     'options' => $options,
                     'is_required' => false,
                     'show_in_evoucher' => true,
+                    'online_instruction' => $this->meta['online_attendance_info'] ?? '',
                 ]
             ];
         }
 
         return [];
+    }
+
+    /**
+     * Determine whether a custom field definition represents "Jenis Kehadiran".
+     */
+    public static function isAttendanceCustomField(array $field): bool
+    {
+        $label = preg_replace('/\s+/', ' ', strtolower(trim((string) ($field['label'] ?? ''))));
+
+        return $label !== '' && str_contains($label, 'jenis kehadiran');
+    }
+
+    /**
+     * Locate the "Jenis Kehadiran" custom field on this event, if configured.
+     */
+    public function findAttendanceCustomField(): ?array
+    {
+        foreach ($this->getCustomFields() as $field) {
+            if (static::isAttendanceCustomField($field)) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the instruction message displayed when an attendee chooses "Online" for "Jenis Kehadiran".
+     */
+    public function getOnlineAttendanceInstruction(): string
+    {
+        $attendanceField = $this->findAttendanceCustomField();
+        $fieldInstruction = trim((string) ($attendanceField['online_instruction'] ?? ''));
+        if ($fieldInstruction !== '') {
+            return $fieldInstruction;
+        }
+
+        $metaInstruction = trim((string) ($this->meta['online_attendance_info'] ?? ''));
+        if ($metaInstruction !== '') {
+            return $metaInstruction;
+        }
+
+        $evoucherInfo = trim((string) ($this->evoucher_info ?? ''));
+        if ($evoucherInfo !== '') {
+            return $evoucherInfo;
+        }
+
+        return 'Terima kasih telah mendaftar sebagai peserta Online. Anda tidak perlu mencetak E-Voucher. Silakan bergabung ke Grup WhatsApp Peserta atau ikuti informasi pelaksanaan dari penyelenggara.';
+    }
+
+    /**
+     * Extract the primary actionable URL (e.g. WhatsApp group invite) from the online instruction.
+     */
+    public function getOnlineInstructionPrimaryUrl(): ?array
+    {
+        $instruction = $this->getOnlineAttendanceInstruction();
+        if (!preg_match('/(https?:\/\/[^\s<>"\'\)]+)/i', $instruction, $matches)) {
+            return null;
+        }
+
+        $url = rtrim($matches[1], '.,;:!?');
+        $lowerUrl = strtolower($url);
+        $lowerText = strtolower($instruction);
+
+        $isWhatsapp = str_contains($lowerUrl, 'chat.whatsapp.com')
+            || str_contains($lowerUrl, 'wa.me')
+            || str_contains($lowerUrl, 'api.whatsapp.com')
+            || str_contains($lowerText, 'whatsapp')
+            || str_contains($lowerText, 'grup wa');
+
+        return [
+            'url' => $url,
+            'is_whatsapp' => $isWhatsapp,
+            'label' => $isWhatsapp ? 'Gabung Grup WhatsApp' : 'Buka Tautan Peserta Online',
+        ];
+    }
+
+    /**
+     * Render instruction text safely with line breaks and clickable external links.
+     */
+    public static function formatInstructionHtml(string $text, string $linkClass = 'underline font-bold text-indigo-700 hover:text-indigo-900'): string
+    {
+        $escaped = e($text);
+        $linked = preg_replace_callback(
+            '/(https?:\/\/[^\s<>"\'\)]+)/i',
+            function ($matches) use ($linkClass) {
+                $rawUrl = $matches[1];
+                $trimmedUrl = rtrim($rawUrl, '.,;:!?');
+                $trailing = substr($rawUrl, strlen($trimmedUrl));
+
+                return '<a href="' . $trimmedUrl . '" target="_blank" rel="noopener noreferrer" class="' . $linkClass . '">' . $trimmedUrl . '</a>' . $trailing;
+            },
+            $escaped
+        );
+
+        return nl2br($linked);
     }
 
     public function isFinished(): bool

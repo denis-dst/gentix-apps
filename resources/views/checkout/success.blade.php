@@ -56,6 +56,18 @@
         $isPending = !$isPaid && $transaction->payment_status === 'pending';
         $isFailed  = !$isPaid && in_array($transaction->payment_status, ['failed', 'expired', 'refunded', 'cancelled']);
         $purchaseFlow = $transaction->event->purchase_flow ?? 'redeem';
+
+        $isOnlineOnly = $transaction->isOnlineAttendanceOnly();
+        $hasOnline = $transaction->hasOnlineAttendance();
+        $onlineTickets = $transaction->getOnlineTickets();
+        $offlineTickets = $transaction->getOfflineTickets();
+        $onlineInstruction = $transaction->event ? $transaction->event->getOnlineAttendanceInstruction() : '';
+        $onlinePrimaryAction = $transaction->event ? $transaction->event->getOnlineInstructionPrimaryUrl() : null;
+        $onlineParticipantNames = $onlineTickets
+            ->map(fn ($t) => trim((string) ($t->visitor_data['name'] ?? '')))
+            ->filter()
+            ->values()
+            ->all();
     @endphp
 
     {{-- Modal: Terima Kasih (Free event, Promo 100% & Paid Transactions) --}}
@@ -67,8 +79,8 @@
         <div class="modal-card bg-white rounded-[2.5rem] shadow-2xl max-w-md w-full overflow-hidden max-h-[90vh] flex flex-col">
             <div class="h-2 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-500 shrink-0"></div>
 
-            <div class="p-8 overflow-y-auto">
-                <div class="flex justify-center mb-5">
+            <div class="p-8 overflow-y-auto space-y-5">
+                <div class="flex justify-center">
                     <div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center success-pulse">
                         <svg class="w-10 h-10 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -76,88 +88,117 @@
                     </div>
                 </div>
 
-                <h2 class="text-2xl font-black text-slate-900 text-center mb-2" style="font-family: 'Outfit', sans-serif;">
-                    🎉 Terima Kasih!
-                </h2>
-                <p class="text-center text-slate-500 text-sm font-medium mb-6">
-                    {{ $isFree ? 'Pendaftaran' : 'Pembayaran' }} Anda untuk <span class="font-bold text-emerald-600">{{ $transaction->event->name }}</span> telah berhasil!
-                    <br>
-                    Silakan periksa WhatsApp atau Email Anda untuk mendapatkan E-Voucher atau ikuti petunjuk di bawah ini.
-                </p>
-
-                <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 mb-5 space-y-3">
-                    <p class="text-xs font-black text-amber-700 uppercase tracking-widest flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        Petunjuk Masuk Acara
-                    </p>
-
-                    <ol class="space-y-2.5">
-                        <li class="flex items-start gap-3">
-                            <div class="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">1</div>
-                            <p class="text-sm text-slate-700 font-medium leading-snug">
-                                <strong>Buka E-Voucher</strong> dengan menekan tombol hijau di bawah
-                            </p>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <div class="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">2</div>
-                            <p class="text-sm text-slate-700 font-medium leading-snug">
-                                @if($transaction->event->isRecurring())
-                                    <strong>Simpan E-Voucher ini baik-baik.</strong> QR E-Voucher yang sama digunakan berulang setiap minggu.
-                                @else
-                                    <strong>Screenshot / Simpan sebagai PDF</strong> untuk ditunjukkan di hari H
-                                @endif
-                            </p>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <div class="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">3</div>
-                            <p class="text-sm text-slate-700 font-medium leading-snug">
-                                @if($purchaseFlow === 'redeem')
-                                    <strong>Wajib Ditukar (Redeem):</strong> Tunjukkan E-Voucher di booth resmi untuk ditukar dengan tiket fisik/gelang sebelum masuk.
-                                @else
-                                    <strong>Langsung Masuk (Tanpa Redeem):</strong> Tunjukkan QR Code E-Voucher langsung di pintu/gate masuk untuk dipindai oleh kru.
-                                @endif
-                            </p>
-                        </li>
-                    </ol>
-                </div>
-
-                @forelse($transaction->tickets as $ticket)
-                <div class="mb-4">
-                    @if($transaction->tickets->count() > 1)
-                        <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-1">Tiket #{{ $loop->iteration }} - {{ $ticket->category->name ?? 'Tiket' }}</div>
-                    @endif
-                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 mb-2">
-                        <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
-                        </svg>
-                        <span class="flex-1 text-xs font-mono text-slate-600 truncate" id="evoucher-url-{{ $loop->index }}">{{ route('tickets.view', $ticket->ticket_code) }}</span>
-                        <button onclick="copyEvoucherUrl('{{ route('tickets.view', $ticket->ticket_code) }}', 'copy-btn-{{ $loop->index }}')"
-                                id="copy-btn-{{ $loop->index }}"
-                                class="shrink-0 text-[10px] font-black text-white bg-emerald-500 hover:bg-emerald-600 px-3 py-1.5 rounded-xl transition flex items-center gap-1">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                            </svg>
-                            Salin
-                        </button>
+                @if($isOnlineOnly)
+                    <div class="text-center space-y-2">
+                        <h2 class="text-2xl font-black text-slate-900" style="font-family: 'Outfit', sans-serif;">
+                            Registrasi Peserta Online Berhasil
+                        </h2>
+                        <p class="text-slate-600 text-sm font-medium leading-relaxed">
+                            {{ $isFree ? 'Pendaftaran' : 'Pembayaran' }} Anda untuk <span class="font-bold text-emerald-700">{{ $transaction->event->name }}</span> telah berhasil! Anda tidak perlu mencetak E-Voucher. Silakan ikuti instruksi berikut:
+                        </p>
                     </div>
 
-                    <a href="{{ route('tickets.view', $ticket->ticket_code) }}" target="_blank"
-                       class="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black rounded-2xl transition shadow-lg shadow-emerald-500/30 active:scale-95">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
-                        </svg>
-                        Buka E-Voucher & Screenshot
-                    </a>
-                </div>
-                @empty
-                <div class="text-center py-3 text-sm text-slate-400 font-medium">E-Voucher sedang diproses...</div>
-                @endforelse
+                    @include('checkout.partials.online-instruction-card', [
+                        'instruction' => $onlineInstruction,
+                        'primaryAction' => $onlinePrimaryAction,
+                    ])
+                @else
+                    <div class="text-center space-y-2">
+                        <h2 class="text-2xl font-black text-slate-900" style="font-family: 'Outfit', sans-serif;">
+                            🎉 Terima Kasih!
+                        </h2>
+                        <p class="text-slate-500 text-sm font-medium">
+                            {{ $isFree ? 'Pendaftaran' : 'Pembayaran' }} Anda untuk <span class="font-bold text-emerald-600">{{ $transaction->event->name }}</span> telah berhasil!
+                            <br>
+                            Silakan periksa WhatsApp atau Email Anda untuk mendapatkan E-Voucher atau ikuti petunjuk di bawah ini.
+                        </p>
+                    </div>
+
+                    @if($hasOnline)
+                        @include('checkout.partials.online-instruction-card', [
+                            'instruction' => $onlineInstruction,
+                            'primaryAction' => $onlinePrimaryAction,
+                            'participantNames' => $onlineParticipantNames,
+                        ])
+                    @endif
+
+                    <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 space-y-3">
+                        <p class="text-xs font-black text-amber-700 uppercase tracking-widest flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            {{ $hasOnline ? 'Petunjuk Peserta Offline (E-Voucher)' : 'Petunjuk Masuk Acara' }}
+                        </p>
+
+                        <ol class="space-y-2.5">
+                            <li class="flex items-start gap-3">
+                                <div class="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">1</div>
+                                <p class="text-sm text-slate-700 font-medium leading-snug">
+                                    <strong>Buka E-Voucher</strong> dengan menekan tombol hijau di bawah
+                                </p>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <div class="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">2</div>
+                                <p class="text-sm text-slate-700 font-medium leading-snug">
+                                    @if($transaction->event->isRecurring())
+                                        <strong>Simpan E-Voucher ini baik-baik.</strong> QR E-Voucher yang sama digunakan berulang setiap minggu.
+                                    @else
+                                        <strong>Screenshot / Simpan sebagai PDF</strong> untuk ditunjukkan di hari H
+                                    @endif
+                                </p>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <div class="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">3</div>
+                                <p class="text-sm text-slate-700 font-medium leading-snug">
+                                    @if($purchaseFlow === 'redeem')
+                                        <strong>Wajib Ditukar (Redeem):</strong> Tunjukkan E-Voucher di booth resmi untuk ditukar dengan tiket fisik/gelang sebelum masuk.
+                                    @else
+                                        <strong>Langsung Masuk (Tanpa Redeem):</strong> Tunjukkan QR Code E-Voucher langsung di pintu/gate masuk untuk dipindai oleh kru.
+                                    @endif
+                                </p>
+                            </li>
+                        </ol>
+                    </div>
+
+                    @php
+                        $modalEvoucherTickets = $hasOnline ? $offlineTickets : $transaction->tickets;
+                    @endphp
+                    @forelse($modalEvoucherTickets as $ticket)
+                    <div class="mb-4">
+                        @if($modalEvoucherTickets->count() > 1)
+                            <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-1">Tiket #{{ $loop->iteration }} - {{ $ticket->category->name ?? 'Tiket' }}{{ $hasOnline && !empty($ticket->visitor_data['name']) ? ' (' . $ticket->visitor_data['name'] . ')' : '' }}</div>
+                        @endif
+                        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 mb-2">
+                            <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                            </svg>
+                            <span class="flex-1 text-xs font-mono text-slate-600 truncate" id="evoucher-url-{{ $loop->index }}">{{ route('tickets.view', $ticket->ticket_code) }}</span>
+                            <button onclick="copyEvoucherUrl('{{ route('tickets.view', $ticket->ticket_code) }}', 'copy-btn-{{ $loop->index }}')"
+                                    id="copy-btn-{{ $loop->index }}"
+                                    class="shrink-0 min-h-[32px] text-[10px] font-black text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-xl transition flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                Salin
+                            </button>
+                        </div>
+
+                        <a href="{{ route('tickets.view', $ticket->ticket_code) }}" target="_blank"
+                           class="min-h-[44px] flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black rounded-2xl transition shadow-lg shadow-emerald-500/30 active:scale-95">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                            </svg>
+                            Buka E-Voucher &amp; Screenshot
+                        </a>
+                    </div>
+                    @empty
+                    <div class="text-center py-3 text-sm text-slate-400 font-medium">E-Voucher sedang diproses...</div>
+                    @endforelse
+                @endif
 
                 <button onclick="document.getElementById('thankYouModal').style.display='none'"
-                        class="w-full mt-2 py-3 rounded-2xl border-2 border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition">
-                    Tutup & Lihat Detail
+                        class="min-h-[44px] w-full mt-2 py-3 rounded-2xl border-2 border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
+                    {{ $isOnlineOnly ? 'Tutup & Lihat Ringkasan' : 'Tutup & Lihat Detail' }}
                 </button>
             </div>
         </div>
@@ -203,15 +244,18 @@
         <div class="p-10 text-center">
             <!-- Icon -->
             @if($isPaid)
-                <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
+                <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6">
                     <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                 </div>
                 
                 <h1 class="text-3xl font-black text-slate-900 mb-2 font-outfit">
-                    {{ $isFree ? 'Registrasi Berhasil! 🎉' : 'Pembayaran Berhasil! 🎉' }}
+                    {{ $isFree ? 'Registrasi Berhasil!' : 'Pembayaran Berhasil!' }}
                 </h1>
-                <p class="text-slate-500 mb-8 font-medium">
-                    @if($isFree)
+                <p class="text-slate-600 mb-8 font-medium">
+                    @if($isOnlineOnly)
+                        Pendaftaran Anda sebagai peserta <strong>Online</strong> untuk
+                        <span class="font-bold text-emerald-700">{{ $transaction->event->name }}</span> telah dikonfirmasi. Tidak perlu mencetak E-Voucher.
+                    @elseif($isFree)
                         Pendaftaran Anda telah berhasil. E-Voucher sudah siap untuk 
                         <span class="font-bold text-emerald-600">{{ $transaction->event->name }}</span>.
                     @else
@@ -257,6 +301,14 @@
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Jumlah</span>
                     <span class="text-sm font-bold text-slate-700">{{ $transaction->quantity }} {{ $isFree ? 'Peserta' : 'Tiket' }}</span>
                 </div>
+                @if($hasOnline)
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Jenis Kehadiran</span>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-50 text-blue-800 border border-blue-200">
+                            {{ $isOnlineOnly ? 'Online (Tanpa E-Voucher)' : 'Campuran (Online & Offline)' }}
+                        </span>
+                    </div>
+                @endif
                 <div class="flex justify-between items-center">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Status Pembayaran</span>
                     @if($isPaid)
@@ -308,7 +360,7 @@
                 @endif
             </div>
 
-            @if($isPaid && $transaction->event->evoucher_info)
+            @if($isPaid && !$isOnlineOnly && $transaction->event->evoucher_info)
                 <div class="bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-3xl p-6 mb-6 shadow-sm text-left flex items-start gap-4">
                     <div class="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center shrink-0 text-white shadow-inner animate-blink">
                         @if(Str::contains(strtolower($transaction->event->evoucher_info), ['whatsapp', 'wa.me', 'chat.whatsapp']))
@@ -330,55 +382,85 @@
                 </div>
             @endif
 
-            <!-- E-Voucher Access (ONLY FOR PAID / FREE TRANSACTIONS) -->
+            <!-- E-Voucher / Online Attendance Access (ONLY FOR PAID / FREE TRANSACTIONS) -->
             @if($isPaid)
-                <div>
-                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-4 text-left">
-                        {{ $isFree ? '🎟️ E-Voucher Anda' : 'Akses E-Voucher' }}
-                    </h3>
-                    
-                    <p class="text-[11px] text-amber-600 font-bold text-left mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-2.5">
-                        <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                        <span><strong>PETUNJUK PENTING:</strong> Silakan klik / buka salah satu E-Voucher di bawah ini, kemudian simpan baik-baik (lakukan <strong>Cetak / Screenshot / Simpan sebagai PDF</strong>) untuk ditunjukkan kepada petugas saat masuk ke lokasi acara.</span>
-                    </p>
-                    <div class="grid grid-cols-1 gap-4">
-                        @forelse($transaction->tickets->take(1) as $ticket)
-                            <a href="{{ route('tickets.view', $ticket->ticket_code) }}" target="_blank" 
-                               class="flex items-center justify-between p-6 bg-white border-2 {{ $isFree ? 'border-emerald-100 hover:border-emerald-500 hover:bg-emerald-50/30' : 'border-slate-100 hover:border-emerald-600 hover:bg-emerald-50/30' }} rounded-[2rem] transition-all group shadow-sm">
-                                <div class="flex items-center gap-4">
-                                    <div class="w-12 h-12 {{ $isFree ? 'bg-emerald-600 shadow-emerald-600/20' : 'bg-emerald-600 shadow-emerald-600/20' }} text-white rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition">
-                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                    </div>
-                                    <div class="text-left">
-                                        <p class="text-[10px] font-black text-slate-400 uppercase">{{ $isFree ? 'E-Voucher Peserta' : 'Tiket' }}</p>
-                                        <p class="text-sm font-black text-slate-900 font-outfit">{{ $transaction->event->name }}</p>
-                                        <p class="text-[10px] text-slate-400 font-mono mt-0.5">{{ $ticket->ticket_code }}</p>
-                                    </div>
-                                </div>
-                                <span class="text-emerald-600 font-black text-xs uppercase tracking-widest group-hover:translate-x-1 transition">Buka &rarr;</span>
-                            </a>
-                        @empty
-                            <div class="p-8 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-200 text-center space-y-4">
-                                <div class="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center mx-auto animate-pulse">
-                                    <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                </div>
-                                <div class="space-y-1">
-                                    <p class="text-sm font-bold text-slate-600">Sedang Menerbitkan Tiket...</p>
-                                    <p class="text-[10px] text-slate-400 uppercase tracking-widest">Mohon tunggu sebentar atau muat ulang halaman</p>
-                                </div>
-                                <button onclick="window.location.reload()" class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition shadow-sm">
-                                    Muat Ulang
-                                </button>
-                            </div>
-                        @endforelse
+                @if($isOnlineOnly)
+                    <div class="space-y-4">
+                        @include('checkout.partials.online-instruction-card', [
+                            'instruction' => $onlineInstruction,
+                            'primaryAction' => $onlinePrimaryAction,
+                        ])
                     </div>
-                </div>
+                @else
+                    @if($hasOnline)
+                        <div class="mb-6">
+                            @include('checkout.partials.online-instruction-card', [
+                                'instruction' => $onlineInstruction,
+                                'primaryAction' => $onlinePrimaryAction,
+                                'participantNames' => $onlineParticipantNames,
+                            ])
+                        </div>
+                    @endif
+
+                    @php
+                        $mainEvoucherTickets = $hasOnline ? $offlineTickets : $transaction->tickets;
+                    @endphp
+                    <div>
+                        <h3 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-4 text-left">
+                            @if($hasOnline)
+                                Akses E-Voucher Peserta Offline
+                            @else
+                                {{ $isFree ? '🎟️ E-Voucher Anda' : 'Akses E-Voucher' }}
+                            @endif
+                        </h3>
+                        
+                        <p class="text-[11px] text-amber-600 font-bold text-left mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            <span><strong>PETUNJUK PENTING:</strong> Silakan klik / buka salah satu E-Voucher di bawah ini, kemudian simpan baik-baik (lakukan <strong>Cetak / Screenshot / Simpan sebagai PDF</strong>) untuk ditunjukkan kepada petugas saat masuk ke lokasi acara.</span>
+                        </p>
+                        <div class="grid grid-cols-1 gap-4">
+                            @forelse($mainEvoucherTickets->take(1) as $ticket)
+                                <a href="{{ route('tickets.view', $ticket->ticket_code) }}" target="_blank" 
+                                   class="flex items-center justify-between p-6 bg-white border-2 {{ $isFree ? 'border-emerald-100 hover:border-emerald-500 hover:bg-emerald-50/30' : 'border-slate-100 hover:border-emerald-600 hover:bg-emerald-50/30' }} rounded-[2rem] transition-all group shadow-sm">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-12 h-12 bg-emerald-600 shadow-emerald-600/20 text-white rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                        </div>
+                                        <div class="text-left">
+                                            <p class="text-[10px] font-black text-slate-400 uppercase">{{ $isFree ? 'E-Voucher Peserta' : 'Tiket' }}</p>
+                                            <p class="text-sm font-black text-slate-900 font-outfit">{{ $transaction->event->name }}</p>
+                                            <p class="text-[10px] text-slate-400 font-mono mt-0.5">{{ $ticket->ticket_code }}</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-emerald-600 font-black text-xs uppercase tracking-widest group-hover:translate-x-1 transition">Buka &rarr;</span>
+                                </a>
+                            @empty
+                                <div class="p-8 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-200 text-center space-y-4">
+                                    <div class="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center mx-auto animate-pulse">
+                                        <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <p class="text-sm font-bold text-slate-600">Sedang Menerbitkan Tiket...</p>
+                                        <p class="text-[10px] text-slate-400 uppercase tracking-widest">Mohon tunggu sebentar atau muat ulang halaman</p>
+                                    </div>
+                                    <button onclick="window.location.reload()" class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition shadow-sm">
+                                        Muat Ulang
+                                    </button>
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                @endif
             @elseif($isPending)
                 <div class="p-8 bg-amber-50/50 rounded-[2rem] border border-amber-200 text-center space-y-4">
                     <div class="space-y-2">
                         <p class="text-sm font-bold text-slate-800">Menunggu Verifikasi Pembayaran</p>
                         <p class="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">
-                            Jika Anda telah menyelesaikan pembayaran, sistem akan memverifikasi status pembayaran Anda secara otomatis. E-Voucher akan otomatis dikirim ke Email & WhatsApp Anda setelah pembayaran dikonfirmasi lunas.
+                            @if($isOnlineOnly)
+                                Jika Anda telah menyelesaikan pembayaran, sistem akan memverifikasi status pembayaran Anda secara otomatis. Instruksi peserta Online (tidak perlu cetak E-Voucher) akan langsung ditampilkan dan dikirim ke Email &amp; WhatsApp Anda setelah lunas.
+                            @else
+                                Jika Anda telah menyelesaikan pembayaran, sistem akan memverifikasi status pembayaran Anda secara otomatis. E-Voucher akan otomatis dikirim ke Email &amp; WhatsApp Anda setelah pembayaran dikonfirmasi lunas.
+                            @endif
                         </p>
                     </div>
                     <button id="btnCheckStatus" onclick="manualCheckStatus()" class="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl text-xs font-black transition shadow-lg shadow-amber-500/20 active:scale-95 cursor-pointer">

@@ -58,8 +58,21 @@
 <body class="bg-slate-100 min-h-screen py-4 sm:py-8 px-2 sm:px-4">
 
     @php
+        $event = $transaction->event;
         $activeTickets = $transaction->tickets->where('status', '!=', 'void')->values();
         $voidTicketsCount = $transaction->tickets->where('status', 'void')->count();
+        $isOnlineOnly = $transaction->isOnlineAttendanceOnly();
+        $hasOnline = $transaction->hasOnlineAttendance();
+        $offlineTickets = $transaction->getOfflineTickets();
+        $onlineTickets = $transaction->getOnlineTickets();
+        $evoucherTickets = $hasOnline ? $offlineTickets : $activeTickets;
+        $onlineInstruction = $event ? $event->getOnlineAttendanceInstruction() : '';
+        $onlinePrimaryAction = $event ? $event->getOnlineInstructionPrimaryUrl() : null;
+        $onlineParticipantNames = $onlineTickets
+            ->map(fn ($t) => trim((string) ($t->visitor_data['name'] ?? '')))
+            ->filter()
+            ->values()
+            ->all();
     @endphp
 
     @php
@@ -69,45 +82,77 @@
         $identixIconUrl = $identixIcon ? (str_starts_with($identixIcon, 'http') ? $identixIcon : asset('storage/' . $identixIcon)) : null;
     @endphp
 
-    <!-- Print / Action Toolbar -->
-    <div class="no-print max-w-[210mm] mx-auto mb-6 flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
-        <div class="flex items-center gap-3">
-            @if($identixLogoUrl)
-                <div class="flex items-center shrink-0">
-                    <img src="{{ $identixLogoUrl }}" alt="{{ $global_settings['app_name'] ?? 'IdenTix' }}" class="h-9 w-auto max-w-[140px] object-contain">
+    @if($isOnlineOnly && $activeTickets->isNotEmpty())
+        <div class="max-w-xl mx-auto my-8 bg-white rounded-[2rem] shadow-xl border border-slate-200 overflow-hidden">
+            <div class="h-2 bg-emerald-600"></div>
+            <div class="p-8 space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </div>
+                    <h1 class="text-2xl font-black text-slate-900 font-outfit">Pendaftaran Peserta Online</h1>
+                    <p class="text-sm text-slate-600 font-medium">
+                        Transaksi <strong>#{{ $transaction->reference_no }}</strong> ({{ $event->name }}) memilih kehadiran <strong>Online</strong>. Tidak diperlukan cetak E-Voucher.
+                    </p>
                 </div>
-            @elseif($identixIconUrl)
-                <div class="w-9 h-9 bg-black rounded-xl flex items-center justify-center overflow-hidden p-1 shrink-0 shadow-sm">
-                    <img src="{{ $identixIconUrl }}" alt="{{ $global_settings['app_name'] ?? 'IdenTix' }}" class="w-full h-full object-contain">
-                </div>
-            @else
-                <div class="w-9 h-9 bg-black rounded-xl flex items-center justify-center text-white shrink-0">
-                    <svg class="w-5 h-5 text-orange-500 fill-current" viewBox="0 0 24 24">
-                        <path d="M4 19h4L14 5H10L4 19zm6 0h4L20 5h-4L10 19z"/>
-                    </svg>
-                </div>
-            @endif
-            <div>
-                <h1 class="text-sm font-black text-slate-800 font-outfit uppercase">Cetak E-Voucher</h1>
-                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    Invoice #{{ $transaction->reference_no }} • {{ $activeTickets->count() }} Tiket Aktif
-                </p>
+
+                @include('checkout.partials.online-instruction-card', [
+                    'instruction' => $onlineInstruction,
+                    'primaryAction' => $onlinePrimaryAction,
+                    'participantNames' => $onlineParticipantNames,
+                ])
             </div>
         </div>
-        <div class="flex gap-2">
-            <button onclick="window.print()"
-                    class="px-5 py-2.5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow-lg shadow-slate-900/10 active:scale-95">
-                <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                </svg>
-                Print / Simpan PDF
-            </button>
+    @else
+    <!-- Print / Action Toolbar -->
+    <div class="no-print max-w-[210mm] mx-auto mb-6 space-y-3">
+        @if($hasOnline)
+            @include('checkout.partials.online-instruction-card', [
+                'instruction' => $onlineInstruction,
+                'primaryAction' => $onlinePrimaryAction,
+                'participantNames' => $onlineParticipantNames,
+            ])
+        @endif
+
+        <div class="flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+            <div class="flex items-center gap-3">
+                @if($identixLogoUrl)
+                    <div class="flex items-center shrink-0">
+                        <img src="{{ $identixLogoUrl }}" alt="{{ $global_settings['app_name'] ?? 'IdenTix' }}" class="h-9 w-auto max-w-[140px] object-contain">
+                    </div>
+                @elseif($identixIconUrl)
+                    <div class="w-9 h-9 bg-black rounded-xl flex items-center justify-center overflow-hidden p-1 shrink-0 shadow-sm">
+                        <img src="{{ $identixIconUrl }}" alt="{{ $global_settings['app_name'] ?? 'IdenTix' }}" class="w-full h-full object-contain">
+                    </div>
+                @else
+                    <div class="w-9 h-9 bg-black rounded-xl flex items-center justify-center text-white shrink-0">
+                        <svg class="w-5 h-5 text-orange-500 fill-current" viewBox="0 0 24 24">
+                            <path d="M4 19h4L14 5H10L4 19zm6 0h4L20 5h-4L10 19z"/>
+                        </svg>
+                    </div>
+                @endif
+                <div>
+                    <h1 class="text-sm font-black text-slate-800 font-outfit uppercase">Cetak E-Voucher</h1>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                        Invoice #{{ $transaction->reference_no }} • {{ $evoucherTickets->count() }} Tiket Aktif
+                    </p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="window.print()"
+                        class="px-5 py-2.5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow-lg shadow-slate-900/10 active:scale-95">
+                    <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Print / Simpan PDF
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- If no active tickets -->
-    @if($activeTickets->isEmpty())
+    @if($evoucherTickets->isEmpty())
         <div class="max-w-[210mm] mx-auto p-12 text-center bg-white rounded-3xl border border-slate-200 shadow-sm">
             <div class="mx-auto w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-5">
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636m12.728 12.728L18.364 5.636M5.636 18.364l12.728-12.728" /></svg>
@@ -116,14 +161,15 @@
             <p class="text-sm font-semibold text-slate-500 mt-2">Semua tiket pada invoice {{ $transaction->reference_no }} sudah dibatalkan (void).</p>
         </div>
     @else
-        <!-- Render each active ticket with the new template -->
-        @foreach($activeTickets as $index => $ticket)
+        <!-- Render each active offline ticket with the new template -->
+        @foreach($evoucherTickets as $index => $ticket)
             @include('tickets.partials.evoucher-template', [
                 'ticket' => $ticket,
                 'ticketIndex' => $index + 1,
-                'totalTickets' => $activeTickets->count()
+                'totalTickets' => $evoucherTickets->count()
             ])
         @endforeach
+    @endif
     @endif
 
 </body>

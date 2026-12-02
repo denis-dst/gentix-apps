@@ -134,6 +134,12 @@ class EventController extends Controller
         $customFields = $this->parseCustomFields($request);
         $meta['custom_fields'] = $customFields;
         $meta['attendee_gender_type'] = $request->input('attendee_gender_type', 'general');
+        $attendanceField = collect($customFields)->first(fn($f) => Event::isAttendanceCustomField($f));
+        if ($attendanceField && !empty($attendanceField['online_instruction'])) {
+            $meta['online_attendance_info'] = $attendanceField['online_instruction'];
+        } else {
+            unset($meta['online_attendance_info']);
+        }
 
         if (!empty($customFields)) {
             $validated['umroh_question_enabled'] = true;
@@ -256,6 +262,12 @@ class EventController extends Controller
         $customFields = $this->parseCustomFields($request);
         $meta['custom_fields'] = $customFields;
         $meta['attendee_gender_type'] = $request->input('attendee_gender_type', 'general');
+        $attendanceField = collect($customFields)->first(fn($f) => Event::isAttendanceCustomField($f));
+        if ($attendanceField && !empty($attendanceField['online_instruction'])) {
+            $meta['online_attendance_info'] = $attendanceField['online_instruction'];
+        } else {
+            unset($meta['online_attendance_info']);
+        }
 
         if (!empty($customFields)) {
             $validated['umroh_question_enabled'] = true;
@@ -419,6 +431,7 @@ class EventController extends Controller
                         'options' => $options,
                         'is_required' => isset($field['is_required']) ? filter_var($field['is_required'], FILTER_VALIDATE_BOOLEAN) : false,
                         'show_in_evoucher' => isset($field['show_in_evoucher']) ? filter_var($field['show_in_evoucher'], FILTER_VALIDATE_BOOLEAN) : true,
+                        'online_instruction' => trim((string) ($field['online_instruction'] ?? '')),
                     ];
                 }
                 return $customFields;

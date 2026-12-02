@@ -294,7 +294,7 @@
                                 placeholder="Contoh: Gabung ke Group Whatsapp Peserta melalui link berikut: https://chat.whatsapp.com/..."
                                 class="w-full rounded-xl border-gray-200 focus:border-purple-500 focus:ring-purple-500 transition py-3 px-4 text-sm">{{ old('evoucher_info', $event->evoucher_info) }}</textarea>
                             <p class="text-[10px] text-gray-400 mt-1 italic">Informasi ini akan ditampilkan di bagian
-                                paling atas halaman E-Voucher peserta. Link URL akan otomatis menjadi link klik.</p>
+                                paling atas halaman E-Voucher peserta. Link URL akan otomatis menjadi link klik. Untuk peserta yang menjawab <strong>Online</strong> pada pertanyaan kustom <strong>"Jenis Kehadiran"</strong>, Anda dapat mengatur instruksi khususnya langsung di kolom pertanyaan tersebut di bawah.</p>
                         </div>
 
                         <!-- Pilihan Tipe Halaman E-Voucher (Untuk Pembelian > 1 Orang) -->
@@ -418,6 +418,7 @@
                                     'options' => is_array($f['options'] ?? null) ? implode("\n", $f['options']) : ($f['options'] ?? ''),
                                     'is_required' => !empty($f['is_required']),
                                     'show_in_evoucher' => isset($f['show_in_evoucher']) ? !empty($f['show_in_evoucher']) : true,
+                                    'online_instruction' => $f['online_instruction'] ?? '',
                                 ];
                             }, $rawCustomFields);
 
@@ -431,6 +432,7 @@
                                     'options' => old('custom_question_options', ''),
                                     'is_required' => false,
                                     'show_in_evoucher' => true,
+                                    'online_instruction' => '',
                                 ]];
                             }
                         @endphp
@@ -443,6 +445,9 @@
                                 questionEnabled: {{ old('custom_question_enabled', ($event->umroh_question_enabled || !empty($formattedExistingFields)) ? 1 : 0) ? 'true' : 'false' }},
                                 genderSetting: '{{ $currentGender }}',
                                 questions: @js($formattedExistingFields),
+                                isAttendanceQuestion(q) {
+                                    return /\bjenis\s+kehadiran\b/i.test((q?.label || '').trim());
+                                },
                                 addQuestion() {
                                     this.questions.push({
                                         id: 'cf_' + Math.random().toString(36).substr(2, 7),
@@ -452,7 +457,8 @@
                                         helper_text: '',
                                         options: '',
                                         is_required: true,
-                                        show_in_evoucher: true
+                                        show_in_evoucher: true,
+                                        online_instruction: ''
                                     });
                                 },
                                 removeQuestion(idx) {
@@ -551,6 +557,29 @@
                                                 <div>
                                                     <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">Petunjuk Tambahan (Opsional)</label>
                                                     <input type="text" x-model="q.helper_text" placeholder="Contoh: Wajib diisi sesuai KTP" class="w-full text-xs rounded-xl border-slate-200 focus:border-amber-500 focus:ring-amber-500 font-medium py-2 px-3 text-slate-600">
+                                                </div>
+                                            </div>
+
+                                            <!-- Special Settings for "Jenis Kehadiran" -> Online Attendance -->
+                                            <div x-show="isAttendanceQuestion(q)" x-cloak class="p-3.5 bg-blue-50/70 rounded-xl border border-blue-200 space-y-2.5">
+                                                <div class="flex items-start gap-2.5">
+                                                    <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                    </svg>
+                                                    <div class="text-xs text-slate-700 leading-relaxed">
+                                                        <p class="font-bold text-slate-900">Mode Kehadiran "Online" (Tanpa Cetak E-Voucher)</p>
+                                                        <p class="text-[11px] text-slate-600 mt-0.5">
+                                                            Peserta yang menjawab <strong>Online</strong> tidak memerlukan cetak E-Voucher dan akan langsung melihat pesan instruksi di bawah ini setelah registrasi. Tautan URL (seperti Grup WhatsApp) otomatis bisa diklik.
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                                                        Instruksi Khusus Peserta Online
+                                                    </label>
+                                                    <textarea x-model="q.online_instruction" rows="3"
+                                                              placeholder="Contoh: Pendaftaran Online berhasil! Silakan bergabung ke Grup WhatsApp Peserta Online melalui tautan berikut: https://chat.whatsapp.com/..."
+                                                              class="w-full text-xs rounded-xl border-blue-200 bg-white focus:border-blue-500 focus:ring-blue-500 font-medium py-2.5 px-3 text-slate-800"></textarea>
                                                 </div>
                                             </div>
 

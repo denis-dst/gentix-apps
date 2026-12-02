@@ -64,14 +64,77 @@
         $isFree = $transaction->payment_method === 'free' || $isPromo100 || (bool) $event->is_free;
 
         $activeGroupTickets = $transaction->tickets->where('status', '!=', 'void')->values();
-        $groupTicketCount = $activeGroupTickets->count();
+        $isOnlineOnly = $transaction->isOnlineAttendanceOnly();
+        $hasOnline = $transaction->hasOnlineAttendance();
+        $offlineTickets = $transaction->getOfflineTickets();
+        $onlineTickets = $transaction->getOnlineTickets();
+        $evoucherTickets = $hasOnline ? $offlineTickets : $activeGroupTickets;
+        $groupTicketCount = $evoucherTickets->count();
         $isMultiTicket = $groupTicketCount > 1;
+        $onlineInstruction = $event ? $event->getOnlineAttendanceInstruction() : '';
+        $onlinePrimaryAction = $event ? $event->getOnlineInstructionPrimaryUrl() : null;
+        $onlineParticipantNames = $onlineTickets
+            ->map(fn ($t) => trim((string) ($t->visitor_data['name'] ?? '')))
+            ->filter()
+            ->values()
+            ->all();
     @endphp
 
+    @if($isOnlineOnly || $evoucherTickets->isEmpty())
+        <div class="max-w-xl mx-auto my-8 bg-white rounded-[2rem] shadow-xl border border-slate-200 overflow-hidden">
+            <div class="h-2 bg-emerald-600"></div>
+            <div class="p-8 space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </div>
+                    <h1 class="text-2xl font-black text-slate-900 font-outfit">Pendaftaran Peserta Online</h1>
+                    <p class="text-sm text-slate-600 font-medium">
+                        Anda terdaftar sebagai peserta <strong>Online</strong> untuk <strong>{{ $event->name }}</strong>. Tidak diperlukan cetak E-Voucher atau QR Code.
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2.5 text-sm">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">No. Referensi</span>
+                        <span class="font-mono font-black text-slate-900">{{ $transaction->reference_no }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Nama Peserta</span>
+                        <span class="font-bold text-slate-800">{{ $ticket->visitor_data['name'] ?? $transaction->customer_name }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Jenis Kehadiran</span>
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-blue-50 text-blue-800 border border-blue-200">Online (Tanpa E-Voucher)</span>
+                    </div>
+                </div>
+
+                @include('checkout.partials.online-instruction-card', [
+                    'instruction' => $onlineInstruction,
+                    'primaryAction' => $onlinePrimaryAction,
+                    'participantNames' => count($onlineParticipantNames) > 1 ? $onlineParticipantNames : [],
+                ])
+
+                <div class="text-center pt-2">
+                    <a href="{{ route('checkout.success', $transaction->reference_no) }}"
+                       class="min-h-[44px] inline-flex items-center justify-center px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition">
+                        Kembali ke Ringkasan Pendaftaran
+                    </a>
+                </div>
+            </div>
+        </div>
+    @else
     {{-- ============================================================
          SCREEN TOOLBAR (PRINT, SAVE PDF, NOTICE)
          ============================================================ --}}
     <div class="no-print max-w-[210mm] mx-auto mb-6 space-y-3">
+        @if($hasOnline)
+            @include('checkout.partials.online-instruction-card', [
+                'instruction' => $onlineInstruction,
+                'primaryAction' => $onlinePrimaryAction,
+                'participantNames' => $onlineParticipantNames,
+            ])
+        @endif
         
         <!-- Notice if Free Event -->
         @if($isFree)
@@ -136,7 +199,7 @@
         @if($isMultiTicket)
             <div class="bg-white p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-2 text-xs">
                 <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider pl-1">Daftar Tiket:</span>
-                @foreach($activeGroupTickets as $idx => $gt)
+                @foreach($evoucherTickets as $idx => $gt)
                     <a href="#ticket-{{ $gt->ticket_code }}" 
                        class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition flex items-center gap-1.5 {{ $gt->ticket_code === $ticket->ticket_code ? 'ring-2 ring-orange-500 font-black' : '' }}">
                         <span>🎫</span>
@@ -151,7 +214,7 @@
          RENDER TICKETS USING THE NEW TEMPLATE
          ============================================================ --}}
     @if($isMultiTicket)
-        @foreach($activeGroupTickets as $idx => $gt)
+        @foreach($evoucherTickets as $idx => $gt)
             <div id="ticket-{{ $gt->ticket_code }}">
                 @include('tickets.partials.evoucher-template', [
                     'ticket' => $gt,
@@ -161,13 +224,15 @@
             </div>
         @endforeach
     @else
-        <div id="ticket-{{ $ticket->ticket_code }}">
+        @php $singleEvoucherTicket = $evoucherTickets->first(); @endphp
+        <div id="ticket-{{ $singleEvoucherTicket->ticket_code }}">
             @include('tickets.partials.evoucher-template', [
-                'ticket' => $ticket,
+                'ticket' => $singleEvoucherTicket,
                 'ticketIndex' => 1,
                 'totalTickets' => 1
             ])
         </div>
+    @endif
     @endif
 
 </body>
