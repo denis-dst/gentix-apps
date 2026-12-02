@@ -30,8 +30,12 @@ class EVoucherMail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $subject = $this->transaction->isOnlineAttendanceOnly()
+            ? 'Konfirmasi Pendaftaran Peserta Online - ' . $this->transaction->event->name . ' (' . $this->transaction->reference_no . ')'
+            : 'E-Voucher ' . $this->transaction->event->name . ' - ' . $this->transaction->reference_no;
+
         return new Envelope(
-            subject: 'E-Voucher ' . $this->transaction->event->name . ' - ' . $this->transaction->reference_no,
+            subject: $subject,
         );
     }
 
