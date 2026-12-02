@@ -593,8 +593,8 @@
                 </div>
             </div>
 
-            <!-- Notice / Evoucher Info if configured on event -->
-            @if($event->evoucher_info)
+            <!-- Notice / Evoucher Info if configured on event (skip for Online attendance tickets) -->
+            @if($event->evoucher_info && !$ticket->isOnlineAttendance())
                 <div
                     class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
                     <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor"
