@@ -16,7 +16,7 @@ Route::get('/', function () {
         $settings = \App\Models\Setting::getCachedAll();
         $activeTheme = $settings['active_theme'] ?? 'default';
 
-        $events = \Illuminate\Support\Facades\Cache::remember('public_homepage_events', 120, function () {
+        $cachedRows = \Illuminate\Support\Facades\Cache::remember('public_homepage_events_v2', 120, function () {
             return Event::query()
                 ->select([
                     'id', 'tenant_id', 'name', 'type', 'slug', 'description',
@@ -29,8 +29,24 @@ Route::get('/', function () {
                 ->whereIn('status', ['published', 'finished'])
                 ->orderBy('created_at', 'desc')
                 ->orderBy('event_start_date', 'desc')
-                ->get();
+                ->get()
+                ->map(function (Event $event) {
+                    $attrs = $event->getAttributes();
+                    $attrs['tenant_name'] = $event->tenant->name ?? null;
+                    return $attrs;
+                })
+                ->all();
         });
+
+        $events = Event::hydrate($cachedRows);
+        foreach ($events as $idx => $event) {
+            if (!empty($cachedRows[$idx]['tenant_name'])) {
+                $event->setRelation('tenant', new \App\Models\Tenant([
+                    'id' => $event->tenant_id,
+                    'name' => $cachedRows[$idx]['tenant_name'],
+                ]));
+            }
+        }
     } catch (\Throwable $e) {
         // Fallback gracefully if tables are not migrated yet
     }

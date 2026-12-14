@@ -13,7 +13,7 @@ class Tenant extends Model
 
     protected static function booted(): void
     {
-        $clearHomepageCache = fn () => Cache::forget('public_homepage_events');
+        $clearHomepageCache = fn () => Cache::forget('public_homepage_events_v2');
         static::saved($clearHomepageCache);
         static::deleted($clearHomepageCache);
         static::restored($clearHomepageCache);
