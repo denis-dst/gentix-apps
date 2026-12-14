@@ -64,13 +64,6 @@ class TransactionController extends Controller
 
         $totalQuota = (int) $allCategories->sum('quota');
 
-        $soldTicketsCount = Ticket::query()
-            ->when($selectedTenantId, fn($q) => $q->where('tenant_id', $selectedTenantId))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
-            ->whereIn('status', ['sold', 'redeemed'])
-            ->count();
-
         $totalRevenue = (float) Transaction::query()
             ->where('payment_status', 'paid')
             ->when($selectedTenantId, fn($q) => $q->where('tenant_id', $selectedTenantId))
@@ -87,6 +80,8 @@ class TransactionController extends Controller
             ->groupBy('ticket_category_id')
             ->pluck('count', 'ticket_category_id')
             ->toArray();
+
+        $soldTicketsCount = (int) array_sum($soldByCategory);
 
         $categoryStats = $allCategories->map(function ($cat) use ($soldByCategory) {
             $catSold = $soldByCategory[$cat->id] ?? 0;

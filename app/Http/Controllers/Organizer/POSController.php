@@ -152,13 +152,15 @@ class POSController extends Controller
         $tickets = collect();
 
         DB::transaction(function () use ($event, $category, $validated, &$transaction, &$tickets) {
-            $serviceFee = (float) ($category->service_fee ?? 0) * $validated['quantity'];
-            $totalAmount = (int) (($category->price + ($category->service_fee ?? 0)) * $validated['quantity']);
+            $lockedCategory = TicketCategory::where('id', $category->id)->lockForUpdate()->firstOrFail();
+
+            $serviceFee = (float) ($lockedCategory->service_fee ?? 0) * $validated['quantity'];
+            $totalAmount = (int) (($lockedCategory->price + ($lockedCategory->service_fee ?? 0)) * $validated['quantity']);
 
             $transaction = Transaction::create([
                 'tenant_id' => $event->tenant_id,
                 'event_id' => $event->id,
-                'ticket_category_id' => $category->id,
+                'ticket_category_id' => $lockedCategory->id,
                 'quantity' => $validated['quantity'],
                 'reference_no' => 'POS-' . date('Ymd') . '-' . strtoupper(Str::random(6)),
                 'customer_name' => $validated['customer_name'],
@@ -180,7 +182,7 @@ class POSController extends Controller
                     'tenant_id' => $event->tenant_id,
                     'event_id' => $event->id,
                     'transaction_id' => $transaction->id,
-                    'ticket_category_id' => $category->id,
+                    'ticket_category_id' => $lockedCategory->id,
                     'ticket_code' => Ticket::generateTicketCode(),
                     'status' => 'sold',
                     'visitor_data' => [
@@ -193,8 +195,8 @@ class POSController extends Controller
                 ]));
             }
 
-            $category->increment('sold_count', $validated['quantity']);
-        });
+            $lockedCategory->increment('sold_count', $validated['quantity']);
+        }, 5);
 
         if ($tickets->isNotEmpty()) {
             try {

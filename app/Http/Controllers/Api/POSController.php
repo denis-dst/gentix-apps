@@ -54,17 +54,20 @@ class POSController extends Controller
             return response()->json(['message' => 'Ticket sales have ended'], 422);
         }
 
-        return DB::transaction(function () use ($request, $event, $category) {
+        $ticket = DB::transaction(function () use ($request, $event, $category) {
+            $lockedCategory = TicketCategory::where('id', $category->id)->lockForUpdate()->firstOrFail();
+
             // Create Transaction
             $transaction = Transaction::create([
                 'tenant_id' => $event->tenant_id,
                 'event_id' => $event->id,
+                'ticket_category_id' => $lockedCategory->id,
                 'reference_no' => 'POS-' . strtoupper(Str::random(10)),
                 'customer_name' => $request->customer_name,
                 'customer_email' => $request->customer_email,
                 'customer_phone' => $request->customer_phone,
                 'customer_nik' => $request->customer_nik,
-                'total_amount' => $category->price,
+                'total_amount' => $lockedCategory->price,
                 'payment_status' => 'paid',
                 'channel' => 'pos',
                 'processed_by' => auth()->id(),
@@ -76,18 +79,24 @@ class POSController extends Controller
                 'tenant_id' => $event->tenant_id,
                 'event_id' => $event->id,
                 'transaction_id' => $transaction->id,
-                'ticket_category_id' => $category->id,
+                'ticket_category_id' => $lockedCategory->id,
                 'ticket_code' => \App\Models\Ticket::generateTicketCode(),
                 'status' => 'sold',
             ]);
 
-            $category->increment('sold_count');
+            $lockedCategory->increment('sold_count');
 
-            // Send E-Voucher
+            return $ticket;
+        }, 5);
+
+        // Send E-Voucher outside DB transaction so SMTP/WA delays never hold DB locks
+        try {
             app(TicketNotificationService::class)->sendEVoucher($ticket);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
-            return response()->json(['message' => 'Ticket sold and E-Voucher sent', 'ticket' => $ticket]);
-        });
+        return response()->json(['message' => 'Ticket sold and E-Voucher sent', 'ticket' => $ticket]);
     }
 
     /**

@@ -16,13 +16,15 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $paidTransactions = Transaction::where('payment_status', 'paid');
+        $paidStats = Transaction::where('payment_status', 'paid')
+            ->selectRaw('COUNT(*) as total_transactions, COALESCE(SUM(total_amount), 0) as total_revenue')
+            ->first();
 
         $stats = [
             'total_tenants' => Tenant::count(),
             'total_events' => Event::count(),
-            'total_transactions' => (clone $paidTransactions)->count(),
-            'total_revenue' => (float) ((clone $paidTransactions)->sum('total_amount')),
+            'total_transactions' => (int) ($paidStats->total_transactions ?? 0),
+            'total_revenue' => (float) ($paidStats->total_revenue ?? 0),
             'total_tickets' => Ticket::count(),
             'total_users' => User::count(),
         ];

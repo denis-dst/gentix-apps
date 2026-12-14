@@ -71,6 +71,38 @@ class Ticket extends Model
     }
 
     /**
+     * Join transactions table and restrict to legitimate sales transactions (replacing slow whereHas subqueries).
+     */
+    public function scopeFromSalesTransactions($query, ?string $channel = null)
+    {
+        return $query->join('transactions as sales_tx', 'sales_tx.id', '=', 'tickets.transaction_id')
+            ->whereNull('sales_tx.deleted_at')
+            ->where(function ($q) {
+                $q->whereNull('sales_tx.payment_method')
+                  ->orWhereNotIn('sales_tx.payment_method', ['OFFLINE_WRISTBAND', 'OFFLINE STOCK']);
+            })
+            ->where(function ($q) {
+                $q->whereNull('sales_tx.reference_no')
+                  ->orWhere(function ($sub) {
+                      $sub->where('sales_tx.reference_no', 'not like', 'WB-%')
+                          ->where('sales_tx.reference_no', 'not like', 'STOCK-%');
+                  });
+            })
+            ->where(function ($q) {
+                $q->whereNull('sales_tx.customer_email')
+                  ->orWhere('sales_tx.customer_email', '!=', 'wristband@gentix-apps.com');
+            })
+            ->where(function ($q) {
+                $q->whereNull('sales_tx.customer_name')
+                  ->orWhere(function ($sub) {
+                      $sub->where('sales_tx.customer_name', 'not like', 'Gelang Fisik %')
+                          ->where('sales_tx.customer_name', '!=', 'OFFLINE STOCK');
+                  });
+            })
+            ->when($channel, fn ($q) => $q->where('sales_tx.channel', $channel));
+    }
+
+    /**
      * Resolve the attendee's answer for a given custom field ID, with fallback to transaction preferences.
      */
     public function getCustomAnswer(string $fieldId): ?string

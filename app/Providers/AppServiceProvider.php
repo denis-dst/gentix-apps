@@ -31,8 +31,7 @@ class AppServiceProvider extends ServiceProvider
 
         if (!app()->runningInConsole()) {
             try {
-                $settings = \App\Models\Setting::pluck('value', 'key')->all();
-                view()->share('global_settings', $settings);
+                view()->share('global_settings', \App\Models\Setting::getCachedAll());
             } catch (\Exception $e) {
                 // Table might not exist yet during initial setup
             }

@@ -34,31 +34,26 @@ class DashboardController extends Controller
             ->orderBy('event_start_date', 'desc')
             ->get();
 
-        // Reuse in-memory events collection for dropdown options to eliminate duplicate query
+        // Reuse in-memory events collection for dropdown options and published IDs
         $eventOptions = $events->map(fn ($e) => (object) ['id' => $e->id, 'name' => $e->name]);
+        $publishedEventIds = $events->where('status', 'published')->pluck('id')->all();
 
         // Sold tickets statistics synchronized with organizer/transactions (strictly published events)
-        $categoriesQuery = TicketCategory::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn ($q) => $q->where('event_id', $selectedEventId));
+        if (empty($publishedEventIds)) {
+            $totalTicketsSold = 0;
+        } else {
+            $soldByCategory = Ticket::where('tickets.tenant_id', $tenantId)
+                ->whereIn('tickets.event_id', $publishedEventIds)
+                ->when($selectedEventId, fn ($q) => $q->where('tickets.event_id', $selectedEventId))
+                ->whereIn('tickets.status', ['sold', 'redeemed'])
+                ->fromSalesTransactions()
+                ->selectRaw('tickets.ticket_category_id, COUNT(*) as count')
+                ->groupBy('tickets.ticket_category_id')
+                ->pluck('count', 'tickets.ticket_category_id')
+                ->toArray();
 
-        $allCategories = $categoriesQuery->get(['id', 'quota']);
-
-        $soldByCategory = Ticket::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn ($q) => $q->where('event_id', $selectedEventId))
-            ->whereIn('status', ['sold', 'redeemed'])
-            ->whereHas('transaction', function ($q) {
-                $q->salesOnly();
-            })
-            ->selectRaw('ticket_category_id, COUNT(*) as count')
-            ->groupBy('ticket_category_id')
-            ->pluck('count', 'ticket_category_id')
-            ->toArray();
-
-        $totalTicketsSold = (int) $allCategories->sum(function ($cat) use ($soldByCategory) {
-            return max(0, (int) ($soldByCategory[$cat->id] ?? 0));
-        });
+            $totalTicketsSold = (int) array_sum($soldByCategory);
+        }
 
         // Distinct gates query
         $gateOptions = GateLog::where('tenant_id', $tenantId)

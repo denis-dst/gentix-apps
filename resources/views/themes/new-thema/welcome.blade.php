@@ -1,5 +1,5 @@
 @php
-    $registrationOpen = (bool) (\App\Models\Setting::where('key', 'tenant_registration_enabled')->value('value') ?? true);
+    $registrationOpen = (bool) ($settings['tenant_registration_enabled'] ?? true);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
@@ -183,9 +183,6 @@
                         <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-bold text-slate-700 hover:text-blue-600 transition">
                             Masuk
                         </a>
-                        @php
-                            $registrationOpen = (bool) (\App\Models\Setting::where('key', 'tenant_registration_enabled')->value('value') ?? true);
-                        @endphp
                         @if (Route::has('register') && $registrationOpen)
                             <a href="{{ route('register') }}" class="hidden sm:inline-flex px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold transition shadow-md shadow-orange-600/20">
                                 Buat Event
@@ -478,8 +475,8 @@
                             }
                         }
 
-                        $minPrice = $event->ticketCategories->count() > 0 ? $event->ticketCategories->min('price') : 0;
-                        $hasTickets = $event->ticketCategories->count() > 0;
+                        $hasTickets = ($event->ticket_categories_count ?? $event->ticketCategories->count()) > 0;
+                        $minPrice = $hasTickets ? ($event->ticket_categories_min_price ?? $event->ticketCategories->min('price')) : 0;
                     @endphp
 
                     <div x-show="(searchQuery === '' || '{{ strtolower(addslashes($event->name . ' ' . $event->city . ' ' . ($event->tenant->name ?? ''))) }}'.includes(searchQuery.toLowerCase())) &&

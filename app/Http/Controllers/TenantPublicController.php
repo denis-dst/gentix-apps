@@ -46,24 +46,21 @@ class TenantPublicController extends Controller
         ->where('tenant_id', $tenant->id)
         ->where('status', 'published');
 
-        // 4. Calculate tab counts before text search
-        $upcomingCount = (clone $baseQuery)->where(function ($q) use ($now) {
-            $q->where('event_end_date', '>=', $now)
-              ->orWhere(function ($sub) use ($now) {
-                  $sub->whereNull('event_end_date')
-                      ->where('event_start_date', '>=', $now->copy()->subHours(6));
-              });
-        })->count();
+        // 4. Calculate tab counts before text search in a single aggregate query
+        $cutoffStart = $now->copy()->subHours(6);
+        $tabCounts = Event::where('tenant_id', $tenant->id)
+            ->where('status', 'published')
+            ->selectRaw(
+                'COUNT(*) as total_count, ' .
+                'SUM(CASE WHEN event_end_date >= ? OR (event_end_date IS NULL AND event_start_date >= ?) THEN 1 ELSE 0 END) as upcoming_count, ' .
+                'SUM(CASE WHEN event_end_date < ? OR (event_end_date IS NULL AND event_start_date < ?) THEN 1 ELSE 0 END) as past_count',
+                [$now, $cutoffStart, $now, $cutoffStart]
+            )
+            ->first();
 
-        $pastCount = (clone $baseQuery)->where(function ($q) use ($now) {
-            $q->where('event_end_date', '<', $now)
-              ->orWhere(function ($sub) use ($now) {
-                  $sub->whereNull('event_end_date')
-                      ->where('event_start_date', '<', $now->copy()->subHours(6));
-              });
-        })->count();
-
-        $totalCount = (clone $baseQuery)->count();
+        $totalCount = (int) ($tabCounts->total_count ?? 0);
+        $upcomingCount = (int) ($tabCounts->upcoming_count ?? 0);
+        $pastCount = (int) ($tabCounts->past_count ?? 0);
 
         // 5. Apply search filter
         $query = clone $baseQuery;
@@ -117,10 +114,8 @@ class TenantPublicController extends Controller
             ->where('status', 'active')
             ->exists();
 
-        // 9. Fetch global settings
-        $settings = Cache::remember('public_settings_map', 3600, function () {
-            return Setting::pluck('value', 'key')->toArray();
-        });
+        // 9. Fetch global settings from cache
+        $settings = Setting::getCachedAll();
 
         return view('public.tenant-events', compact(
             'tenant',

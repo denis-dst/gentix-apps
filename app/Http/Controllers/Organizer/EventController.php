@@ -46,14 +46,19 @@ class EventController extends Controller
 
         $allEvents = $allEventsQuery->get(['id', 'name', 'event_start_date', 'venue', 'city', 'status']);
 
-        // Status counts for filter tabs
+        // Status counts for filter tabs in a single aggregate query
+        $countsByStatus = Event::where('tenant_id', $tenantId)
+            ->selectRaw('status, COUNT(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
+
         $statusCounts = [
-            'all' => Event::where('tenant_id', $tenantId)->count(),
-            'published' => Event::where('tenant_id', $tenantId)->where('status', 'published')->count(),
-            'private' => Event::where('tenant_id', $tenantId)->where('status', 'private')->count(),
-            'finished' => Event::where('tenant_id', $tenantId)->where('status', 'finished')->count(),
-            'draft' => Event::where('tenant_id', $tenantId)->where('status', 'draft')->count(),
-            'cancelled' => Event::where('tenant_id', $tenantId)->where('status', 'cancelled')->count(),
+            'all' => (int) $countsByStatus->sum(),
+            'published' => (int) ($countsByStatus['published'] ?? 0),
+            'private' => (int) ($countsByStatus['private'] ?? 0),
+            'finished' => (int) ($countsByStatus['finished'] ?? 0),
+            'draft' => (int) ($countsByStatus['draft'] ?? 0),
+            'cancelled' => (int) ($countsByStatus['cancelled'] ?? 0),
         ];
 
         return view('organizer.events.index', compact('events', 'allEvents', 'statusCounts', 'status', 'q'));

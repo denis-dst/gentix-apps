@@ -12,19 +12,27 @@ Route::get('/', function () {
     $events = collect();
     $settings = [];
 
-    if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
-        $activeTheme = \App\Models\Setting::get('active_theme', 'default');
-        $settings = \Illuminate\Support\Facades\Cache::remember('public_settings_map', 3600, function () {
-            return \App\Models\Setting::pluck('value', 'key')->toArray();
-        });
-    }
+    try {
+        $settings = \App\Models\Setting::getCachedAll();
+        $activeTheme = $settings['active_theme'] ?? 'default';
 
-    if (\Illuminate\Support\Facades\Schema::hasTable('events')) {
-        $events = Event::with(['ticketCategories', 'tenant'])
-            ->whereIn('status', ['published', 'finished'])
-            ->orderBy('created_at', 'desc')
-            ->orderBy('event_start_date', 'desc')
-            ->get();
+        $events = \Illuminate\Support\Facades\Cache::remember('public_homepage_events', 120, function () {
+            return Event::query()
+                ->select([
+                    'id', 'tenant_id', 'name', 'type', 'slug', 'description',
+                    'venue', 'city', 'background_image', 'event_start_date',
+                    'event_end_date', 'status', 'meta',
+                ])
+                ->with(['tenant:id,name'])
+                ->withCount('ticketCategories')
+                ->withMin('ticketCategories', 'price')
+                ->whereIn('status', ['published', 'finished'])
+                ->orderBy('created_at', 'desc')
+                ->orderBy('event_start_date', 'desc')
+                ->get();
+        });
+    } catch (\Throwable $e) {
+        // Fallback gracefully if tables are not migrated yet
     }
 
     if ($activeTheme === 'new-thema') {

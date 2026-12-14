@@ -5,10 +5,19 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class TicketCategory extends Model
 {
     use HasFactory, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        $clearHomepageCache = fn () => Cache::forget('public_homepage_events');
+        static::saved($clearHomepageCache);
+        static::deleted($clearHomepageCache);
+        static::restored($clearHomepageCache);
+    }
 
     protected $fillable = [
         'event_id', 'tenant_id', 'name', 'description', 'price', 'service_fee', 'nik_restriction', 'nik_restriction_message', 'badge_text',

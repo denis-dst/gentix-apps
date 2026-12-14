@@ -397,16 +397,6 @@ class GateController extends Controller
 
         try {
             DB::transaction(function () use ($request, $ticket, $event, $scanCode) {
-                GateLog::create([
-                    'tenant_id' => $event->tenant_id,
-                    'event_id' => $event->id,
-                    'ticket_id' => $ticket->id,
-                    'gate_name' => $request->gate_name,
-                    'type' => $request->mode,
-                    'scanned_at' => now(),
-                    'scanned_by' => auth()->id()
-                ]);
-
                 if ($ticket->status === 'sold' && $request->mode === 'IN') {
                     $ticket->update([
                         'status' => 'redeemed',
@@ -416,7 +406,17 @@ class GateController extends Controller
                     ]);
                     $ticket->refresh();
                 }
-            });
+
+                GateLog::create([
+                    'tenant_id' => $event->tenant_id,
+                    'event_id' => $event->id,
+                    'ticket_id' => $ticket->id,
+                    'gate_name' => $request->gate_name,
+                    'type' => $request->mode,
+                    'scanned_at' => now(),
+                    'scanned_by' => auth()->id()
+                ]);
+            }, 5);
 
             $displayCode = $isRedeemFlow ? ($ticket->wristband_qr ?: $ticket->ticket_code) : $ticket->ticket_code;
 
@@ -530,8 +530,6 @@ class GateController extends Controller
 
             if (!empty($insertRows)) {
                 DB::transaction(function () use ($insertRows, $redeemedTicketIds, $now) {
-                    GateLog::insert($insertRows);
-
                     if (!empty($redeemedTicketIds)) {
                         Ticket::whereIn('id', $redeemedTicketIds)
                             ->where('status', 'sold')
@@ -540,7 +538,9 @@ class GateController extends Controller
                                 'redeemed_at' => $now,
                             ]);
                     }
-                });
+
+                    GateLog::insert($insertRows);
+                }, 5);
             }
 
             // Single aggregate query for live counts

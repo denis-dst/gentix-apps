@@ -138,6 +138,7 @@ class PublicEventController extends Controller
 
                     // If already marked as paid
                     if ($dbTransaction->payment_status === 'paid') {
+                        $this->finalizeTransaction($dbTransaction);
                         return redirect()->route('checkout.success', $dbTransaction->reference_no);
                     }
 
@@ -243,12 +244,11 @@ class PublicEventController extends Controller
                     'payment_method' => $paymentMethod,
                     'paid_at'        => now(),
                 ]);
-
-                // Finalize transaction: generate tickets & send E-Voucher ONLY on confirmed payment
-                $this->finalizeTransaction($dbTransaction);
-
-                \Log::info("WAGO transaction {$orderId} marked as PAID. Tickets generated & Evoucher sent.");
             }
+
+            // Finalization is idempotent, including retries of already-paid callbacks.
+            $this->finalizeTransaction($dbTransaction);
+            \Log::info("WAGO transaction {$orderId} marked as PAID. Tickets generated & Evoucher sent.");
         } elseif ($isFailedStatus) {
             $dbTransaction->update([
                 'payment_status' => 'failed',
@@ -358,46 +358,54 @@ class PublicEventController extends Controller
         ], 200);
     }
 
-    private function finalizeTransaction($transaction)
+    private function finalizeTransaction(Transaction $transaction): void
     {
-        // Don't duplicate tickets if already generated
-        if ($transaction->tickets()->count() >= $transaction->quantity) {
-            return;
-        }
+        $createdTickets = DB::transaction(function () use ($transaction) {
+            $lockedTransaction = Transaction::query()
+                ->lockForUpdate()
+                ->findOrFail($transaction->getKey());
 
-        // Collect created tickets OUTSIDE the closure so we can notify after commit
-        $createdTickets = [];
-
-        DB::transaction(function() use ($transaction, &$createdTickets) {
-            $transaction->update([
+            $lockedTransaction->update([
                 'payment_status' => 'paid',
-                'paid_at' => $transaction->paid_at ?? now()
+                'paid_at' => $lockedTransaction->paid_at ?? $transaction->paid_at ?? now(),
             ]);
 
-            $category = $transaction->category;
+            $missingTicketCount = max(
+                0,
+                (int) $lockedTransaction->quantity - $lockedTransaction->tickets()->count()
+            );
+
+            if ($missingTicketCount === 0) {
+                return [];
+            }
+
+            $category = $lockedTransaction->ticket_category_id
+                ? \App\Models\TicketCategory::where('id', $lockedTransaction->ticket_category_id)->lockForUpdate()->first()
+                : null;
 
             $notifPrefs = [];
-            if (!empty($transaction->payment_reference)) {
-                $decoded = json_decode($transaction->payment_reference, true);
+            if (!empty($lockedTransaction->payment_reference)) {
+                $decoded = json_decode($lockedTransaction->payment_reference, true);
                 if (is_array($decoded)) {
                     $notifPrefs = $decoded;
                 }
             }
 
-            for ($i = 0; $i < $transaction->quantity; $i++) {
+            $createdTickets = [];
+            for ($i = 0; $i < $missingTicketCount; $i++) {
                 $ticket = \App\Models\Ticket::create([
-                    'tenant_id' => $transaction->tenant_id,
-                    'event_id' => $transaction->event_id,
-                    'transaction_id' => $transaction->id,
-                    'ticket_category_id' => $transaction->ticket_category_id,
+                    'tenant_id' => $lockedTransaction->tenant_id,
+                    'event_id' => $lockedTransaction->event_id,
+                    'transaction_id' => $lockedTransaction->id,
+                    'ticket_category_id' => $lockedTransaction->ticket_category_id,
                     'ticket_code' => \App\Models\Ticket::generateTicketCode(),
                     'status' => 'sold',
                     'visitor_data' => array_merge([
-                        'name' => $transaction->customer_name,
-                        'email' => $transaction->customer_email,
-                        'phone' => $transaction->customer_phone,
-                        'nik' => $transaction->customer_nik,
-                        'umroh_answer' => $transaction->customer_umroh_answer,
+                        'name' => $lockedTransaction->customer_name,
+                        'email' => $lockedTransaction->customer_email,
+                        'phone' => $lockedTransaction->customer_phone,
+                        'nik' => $lockedTransaction->customer_nik,
+                        'umroh_answer' => $lockedTransaction->customer_umroh_answer,
                         'custom_answers' => $notifPrefs['custom_answers'] ?? null,
                     ], $notifPrefs),
                 ]);
@@ -406,9 +414,11 @@ class PublicEventController extends Controller
             }
 
             if ($category) {
-                $category->increment('sold_count', $transaction->quantity);
+                $category->increment('sold_count', $missingTicketCount);
             }
-        });
+
+            return $createdTickets;
+        }, 5);
 
         // Send notifications AFTER the DB transaction is committed
         // so SMTP errors/timeouts cannot cause DB rollback or browser fetch failures
@@ -432,15 +442,12 @@ class PublicEventController extends Controller
             }, 'tenant'])
             ->firstOrFail();
 
-        $globalEmailEnabled = \Illuminate\Support\Facades\Cache::remember('setting.global_email_notifications_enabled', 3600, function() {
-            $val = \App\Models\Setting::where('key', 'global_email_notifications_enabled')->value('value');
-            return $val === null || ($val !== '0' && $val !== false);
-        });
+        $allSettings = \App\Models\Setting::getCachedAll();
+        $emailVal = $allSettings['global_email_notifications_enabled'] ?? null;
+        $globalEmailEnabled = $emailVal === null || ($emailVal !== '0' && $emailVal !== false);
 
-        $globalWaEnabled = \Illuminate\Support\Facades\Cache::remember('setting.global_wa_notifications_enabled', 3600, function() {
-            $val = \App\Models\Setting::where('key', 'global_wa_notifications_enabled')->value('value');
-            return $val === null || ($val !== '0' && $val !== false);
-        });
+        $waVal = $allSettings['global_wa_notifications_enabled'] ?? null;
+        $globalWaEnabled = $waVal === null || ($waVal !== '0' && $waVal !== false);
 
         return view('events.show', compact('event', 'globalEmailEnabled', 'globalWaEnabled'));
     }
@@ -665,7 +672,11 @@ class PublicEventController extends Controller
             return back()->with('error', $message);
         }
 
-        return DB::transaction(function () use ($event, $category, $validated, $promo, $discount, $primaryAnswer, $customAnswersInput) {
+        $checkout = DB::transaction(function () use ($event, $category, $validated, $promo, $discount, $primaryAnswer, $customAnswersInput) {
+            if ($promo) {
+                $promo = PromoCode::where('id', $promo->id)->lockForUpdate()->first();
+            }
+
             $ticketSubtotal = $category->price * $validated['quantity'];
             $serviceFee = (float) ($category->service_fee ?? 0) * $validated['quantity'];
             $subtotal = $ticketSubtotal + $serviceFee;
@@ -706,20 +717,7 @@ class PublicEventController extends Controller
                     $promo->increment('used_count', $validated['quantity']);
                 }
 
-                $this->finalizeTransaction($transaction);
-
-                $redirectUrl = route('checkout.success', $referenceNo);
-
-                if (request()->ajax() || request()->wantsJson()) {
-                    return response()->json([
-                        'success'      => true,
-                        'redirect_url' => $redirectUrl,
-                        'reference_no' => $referenceNo,
-                        'is_free'      => true
-                    ]);
-                }
-
-                return redirect($redirectUrl);
+                return ['transaction' => $transaction, 'is_free' => true, 'total_amount' => 0];
             }
 
             // Create Transaction Record (Status: Pending for paid transactions)
@@ -748,47 +746,69 @@ class PublicEventController extends Controller
                 $promo->increment('used_count', $validated['quantity']);
             }
 
-            // Save checkout context to session for seamless redirection if gateway lacks query params
-            session([
-                'last_checkout_reference'  => $referenceNo,
-                'last_checkout_event_slug' => $event->slug,
-            ]);
+            return ['transaction' => $transaction, 'is_free' => false, 'total_amount' => $totalAmount];
+        }, 5);
 
-            // WAGO Payment Gateway integration
-            $wagoService = app(\App\Services\WagoService::class);
-            $eventShowUrl = route('events.show', $event->slug);
-            $wagoResult  = $wagoService->createPayment([
-                'order_id'        => $referenceNo,
-                'nominal'         => $totalAmount,
-                'callback_url'    => route('wago.notification'),
-                'return_url'      => route('checkout.success', $referenceNo),
-                'redirect_url'    => route('checkout.success', $referenceNo),
-                'cancel_url'      => $eventShowUrl . '?status=cancelled&ref=' . urlencode($referenceNo),
-                'back_url'        => $eventShowUrl . '?status=cancelled&ref=' . urlencode($referenceNo),
-                'payment_method'  => config('services.wago.payment_method', 'QRIS'),
-                'payment_channel' => config('services.wago.payment_channel'),
-            ], [
-                'name'  => $validated['name'],
-                'email' => $validated['email'],
-                'phone' => $validated['phone'],
-            ]);
+        /** @var Transaction $transaction */
+        $transaction = $checkout['transaction'];
+        $referenceNo = $transaction->reference_no;
 
-            if ($wagoResult['success']) {
-                if (request()->ajax() || request()->wantsJson()) {
-                    return response()->json([
-                        'success'      => true,
-                        'redirect_url' => $wagoResult['payment_url'],
-                        'reference_no' => $referenceNo
-                    ]);
-                }
-                return redirect($wagoResult['payment_url']);
-            } else {
+        if ($checkout['is_free']) {
+            $this->finalizeTransaction($transaction);
+            $redirectUrl = route('checkout.success', $referenceNo);
+
+            if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
-                    'success' => false,
-                    'message' => $wagoResult['message'] ?? 'Gagal memproses pembayaran WAGO.'
-                ], 400);
+                    'success'      => true,
+                    'redirect_url' => $redirectUrl,
+                    'reference_no' => $referenceNo,
+                    'is_free'      => true
+                ]);
             }
-        });
+
+            return redirect($redirectUrl);
+        }
+
+        // Keep the database transaction closed while waiting for the payment gateway.
+        session([
+            'last_checkout_reference'  => $referenceNo,
+            'last_checkout_event_slug' => $event->slug,
+        ]);
+
+        $wagoService = app(\App\Services\WagoService::class);
+        $eventShowUrl = route('events.show', $event->slug);
+        $wagoResult = $wagoService->createPayment([
+            'order_id'        => $referenceNo,
+            'nominal'         => $checkout['total_amount'],
+            'callback_url'    => route('wago.notification'),
+            'return_url'      => route('checkout.success', $referenceNo),
+            'redirect_url'    => route('checkout.success', $referenceNo),
+            'cancel_url'      => $eventShowUrl . '?status=cancelled&ref=' . urlencode($referenceNo),
+            'back_url'        => $eventShowUrl . '?status=cancelled&ref=' . urlencode($referenceNo),
+            'payment_method'  => config('services.wago.payment_method', 'QRIS'),
+            'payment_channel' => config('services.wago.payment_channel'),
+        ], [
+            'name'  => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+        ]);
+
+        if ($wagoResult['success']) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success'      => true,
+                    'redirect_url' => $wagoResult['payment_url'],
+                    'reference_no' => $referenceNo
+                ]);
+            }
+
+            return redirect($wagoResult['payment_url']);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => $wagoResult['message'] ?? 'Gagal memproses pembayaran WAGO.'
+        ], 400);
     }
 
     /**
@@ -935,7 +955,15 @@ class PublicEventController extends Controller
         $firstTicket = null;
         $referenceNo  = null;
 
-        DB::transaction(function () use ($event, $category, $validated, $customFields, $hasCustomFields, $proofIgPath, $proofReviewPath, $uploadedProofs, &$firstTicket, &$referenceNo) {
+        $quotaExceeded = false;
+
+        DB::transaction(function () use ($event, $category, $validated, $customFields, $hasCustomFields, $proofIgPath, $proofReviewPath, $uploadedProofs, &$firstTicket, &$referenceNo, &$quotaExceeded) {
+            $lockedCategory = TicketCategory::where('id', $category->id)->lockForUpdate()->firstOrFail();
+            if ($lockedCategory->sold_count + $validated['quantity'] > $lockedCategory->quota) {
+                $quotaExceeded = true;
+                return;
+            }
+
             $referenceNo = 'FREE-' . date('Ymd') . '-' . strtoupper(Str::random(6));
 
             // Helper: auto-map name dari custom answers jika belum ada
@@ -1021,8 +1049,15 @@ class PublicEventController extends Controller
             }
 
             // Increment sold count
-            $category->increment('sold_count', $validated['quantity']);
-        });
+            $lockedCategory->increment('sold_count', $validated['quantity']);
+        }, 5);
+
+        if ($quotaExceeded) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mohon maaf, jumlah tiket melebihi kuota tersedia.'
+            ], 422);
+        }
 
         // Send notification AFTER the DB transaction is committed.
         // This prevents SMTP timeouts/errors from causing a DB rollback

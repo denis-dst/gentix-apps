@@ -61,63 +61,62 @@ class TransactionController extends Controller
             ->orderByDesc('created_at')
             ->get(['id', 'name']);
 
-        $ticketCategories = TicketCategory::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($request->filled('event_id'), fn($q) => $q->where('event_id', $request->event_id))
-            ->get(['id', 'name']);
+        $publishedEventIds = Event::where('tenant_id', $tenantId)
+            ->where('status', 'published')
+            ->pluck('id')
+            ->all();
+
+        $ticketCategories = empty($publishedEventIds)
+            ? collect()
+            : TicketCategory::where('tenant_id', $tenantId)
+                ->whereIn('event_id', $publishedEventIds)
+                ->when($request->filled('event_id'), fn($q) => $q->where('event_id', $request->event_id))
+                ->get(['id', 'name']);
 
         // Stats calculation for the sales dashboard monitoring widget (strictly published events)
         $selectedEventId = $request->event_id;
         $selectedCategoryId = $request->ticket_category_id;
         $selectedChannel = $request->channel;
 
-        $categoriesQuery = TicketCategory::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('id', $selectedCategoryId));
+        if (empty($publishedEventIds)) {
+            $allCategories = collect();
+            $totalQuota = 0;
+            $soldByCategory = [];
+            $soldTicketsCount = 0;
+            $totalRevenue = 0.0;
+        } else {
+            $allCategories = TicketCategory::where('tenant_id', $tenantId)
+                ->whereIn('event_id', $publishedEventIds)
+                ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
+                ->when($selectedCategoryId, fn($q) => $q->where('id', $selectedCategoryId))
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(['id', 'name', 'quota', 'hex_color']);
 
-        $allCategories = $categoriesQuery->orderBy('sort_order')->orderBy('name')->get();
+            $totalQuota = (int) $allCategories->sum('quota');
 
-        $totalQuota = (int) $allCategories->sum('quota');
+            $soldByCategory = Ticket::where('tickets.tenant_id', $tenantId)
+                ->whereIn('tickets.event_id', $publishedEventIds)
+                ->when($selectedEventId, fn($q) => $q->where('tickets.event_id', $selectedEventId))
+                ->when($selectedCategoryId, fn($q) => $q->where('tickets.ticket_category_id', $selectedCategoryId))
+                ->whereIn('tickets.status', ['sold', 'redeemed'])
+                ->fromSalesTransactions($selectedChannel)
+                ->selectRaw('tickets.ticket_category_id, COUNT(*) as count')
+                ->groupBy('tickets.ticket_category_id')
+                ->pluck('count', 'tickets.ticket_category_id')
+                ->toArray();
 
-        $soldTicketsQuery = Ticket::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
-            ->whereIn('status', ['sold', 'redeemed'])
-            ->whereHas('transaction', function ($q) use ($selectedChannel) {
-                $q->salesOnly();
-                if ($selectedChannel) {
-                    $q->where('channel', $selectedChannel);
-                }
-            });
+            $soldTicketsCount = (int) array_sum($soldByCategory);
 
-        $soldTicketsCount = $soldTicketsQuery->count();
-
-        $totalRevenue = (float) Transaction::where('tenant_id', $tenantId)
-            ->salesOnly()
-            ->where('payment_status', 'paid')
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
-            ->when($selectedChannel, fn($q) => $q->where('channel', $selectedChannel))
-            ->sum('total_amount');
-
-        $soldByCategory = Ticket::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
-            ->whereIn('status', ['sold', 'redeemed'])
-            ->whereHas('transaction', function ($q) use ($selectedChannel) {
-                $q->salesOnly();
-                if ($selectedChannel) {
-                    $q->where('channel', $selectedChannel);
-                }
-            })
-            ->selectRaw('ticket_category_id, COUNT(*) as count')
-            ->groupBy('ticket_category_id')
-            ->pluck('count', 'ticket_category_id')
-            ->toArray();
+            $totalRevenue = (float) Transaction::where('tenant_id', $tenantId)
+                ->salesOnly()
+                ->where('payment_status', 'paid')
+                ->whereIn('event_id', $publishedEventIds)
+                ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
+                ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
+                ->when($selectedChannel, fn($q) => $q->where('channel', $selectedChannel))
+                ->sum('total_amount');
+        }
 
         $categoryStats = $allCategories->map(function ($cat) use ($soldByCategory) {
             $catSold = $soldByCategory[$cat->id] ?? 0;
@@ -140,39 +139,33 @@ class TransactionController extends Controller
         // Throughput data (7-day window anchored to active sales)
         $daysCount = 7;
         
-        $latestSaleDate = Ticket::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
-            ->whereIn('status', ['sold', 'redeemed'])
-            ->whereHas('transaction', function ($q) use ($selectedChannel) {
-                $q->salesOnly();
-                if ($selectedChannel) {
-                    $q->where('channel', $selectedChannel);
-                }
-            })
-            ->latest('created_at')
-            ->value('created_at');
+        $latestSaleDate = empty($publishedEventIds)
+            ? null
+            : Ticket::where('tickets.tenant_id', $tenantId)
+                ->whereIn('tickets.event_id', $publishedEventIds)
+                ->when($selectedEventId, fn($q) => $q->where('tickets.event_id', $selectedEventId))
+                ->when($selectedCategoryId, fn($q) => $q->where('tickets.ticket_category_id', $selectedCategoryId))
+                ->whereIn('tickets.status', ['sold', 'redeemed'])
+                ->fromSalesTransactions($selectedChannel)
+                ->latest('tickets.created_at')
+                ->value('tickets.created_at');
 
         $endDate = $latestSaleDate ? \Carbon\Carbon::parse($latestSaleDate)->endOfDay() : now()->endOfDay();
         $startDate = (clone $endDate)->subDays($daysCount - 1)->startOfDay();
 
-        $ticketSales = Ticket::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
-            ->whereIn('status', ['sold', 'redeemed'])
-            ->whereHas('transaction', function ($q) use ($selectedChannel) {
-                $q->salesOnly();
-                if ($selectedChannel) {
-                    $q->where('channel', $selectedChannel);
-                }
-            })
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->selectRaw("DATE(created_at) as sales_date, COUNT(*) as total_sold")
-            ->groupBy('sales_date')
-            ->pluck('total_sold', 'sales_date')
-            ->toArray();
+        $ticketSales = empty($publishedEventIds)
+            ? []
+            : Ticket::where('tickets.tenant_id', $tenantId)
+                ->whereIn('tickets.event_id', $publishedEventIds)
+                ->when($selectedEventId, fn($q) => $q->where('tickets.event_id', $selectedEventId))
+                ->when($selectedCategoryId, fn($q) => $q->where('tickets.ticket_category_id', $selectedCategoryId))
+                ->whereIn('tickets.status', ['sold', 'redeemed'])
+                ->fromSalesTransactions($selectedChannel)
+                ->whereBetween('tickets.created_at', [$startDate, $endDate])
+                ->selectRaw("DATE(tickets.created_at) as sales_date, COUNT(*) as total_sold")
+                ->groupBy('sales_date')
+                ->pluck('total_sold', 'sales_date')
+                ->toArray();
 
         $throughputChart = [];
         $maxCount = 1;
@@ -210,8 +203,13 @@ class TransactionController extends Controller
             unset($item);
         }
 
-        $latestTransactionId = (int) (Transaction::where('tenant_id', $tenantId)->salesOnly()->max('id') ?? 0);
-        $latestUpdatedAt = Transaction::where('tenant_id', $tenantId)->salesOnly()->max('updated_at');
+        $latestMeta = Transaction::where('tenant_id', $tenantId)
+            ->salesOnly()
+            ->selectRaw('MAX(id) as max_id, MAX(updated_at) as max_updated_at')
+            ->first();
+
+        $latestTransactionId = (int) ($latestMeta->max_id ?? 0);
+        $latestUpdatedAt = $latestMeta->max_updated_at ?? null;
         $latestUpdatedAtIso = $latestUpdatedAt ? \Carbon\Carbon::parse($latestUpdatedAt)->toIso8601String() : now()->toIso8601String();
 
         return view('organizer.transactions.index', compact(
@@ -399,34 +397,39 @@ class TransactionController extends Controller
         $selectedCategoryId = $request->ticket_category_id;
         $selectedChannel = $request->channel;
 
-        $categoriesQuery = TicketCategory::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('id', $selectedCategoryId));
+        $publishedEventIds = Event::where('tenant_id', $tenantId)
+            ->where('status', 'published')
+            ->pluck('id')
+            ->all();
 
-        $totalQuota = (int) $categoriesQuery->sum('quota');
+        if (empty($publishedEventIds)) {
+            $totalQuota = 0;
+            $soldTicketsCount = 0;
+            $totalRevenue = 0.0;
+        } else {
+            $totalQuota = (int) TicketCategory::where('tenant_id', $tenantId)
+                ->whereIn('event_id', $publishedEventIds)
+                ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
+                ->when($selectedCategoryId, fn($q) => $q->where('id', $selectedCategoryId))
+                ->sum('quota');
 
-        $soldTicketsCount = Ticket::where('tenant_id', $tenantId)
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
-            ->whereIn('status', ['sold', 'redeemed'])
-            ->whereHas('transaction', function ($q) use ($selectedChannel) {
-                $q->salesOnly();
-                if ($selectedChannel) {
-                    $q->where('channel', $selectedChannel);
-                }
-            })
-            ->count();
+            $soldTicketsCount = Ticket::where('tickets.tenant_id', $tenantId)
+                ->whereIn('tickets.event_id', $publishedEventIds)
+                ->when($selectedEventId, fn($q) => $q->where('tickets.event_id', $selectedEventId))
+                ->when($selectedCategoryId, fn($q) => $q->where('tickets.ticket_category_id', $selectedCategoryId))
+                ->whereIn('tickets.status', ['sold', 'redeemed'])
+                ->fromSalesTransactions($selectedChannel)
+                ->count();
 
-        $totalRevenue = (float) Transaction::where('tenant_id', $tenantId)
-            ->salesOnly()
-            ->where('payment_status', 'paid')
-            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
-            ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
-            ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
-            ->when($selectedChannel, fn($q) => $q->where('channel', $selectedChannel))
-            ->sum('total_amount');
+            $totalRevenue = (float) Transaction::where('tenant_id', $tenantId)
+                ->salesOnly()
+                ->where('payment_status', 'paid')
+                ->whereIn('event_id', $publishedEventIds)
+                ->when($selectedEventId, fn($q) => $q->where('event_id', $selectedEventId))
+                ->when($selectedCategoryId, fn($q) => $q->where('ticket_category_id', $selectedCategoryId))
+                ->when($selectedChannel, fn($q) => $q->where('channel', $selectedChannel))
+                ->sum('total_amount');
+        }
 
         $totalSold = $soldTicketsCount;
         $totalUnsold = max(0, $totalQuota - $totalSold);

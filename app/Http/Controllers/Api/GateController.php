@@ -759,7 +759,7 @@ class GateController extends Controller
             if (!empty($insertRows)) {
                 DB::transaction(function () use ($insertRows) {
                     GateLog::insert($insertRows);
-                });
+                }, 5);
             }
 
             if (empty($processedTickets) && !empty($ticketIds)) {

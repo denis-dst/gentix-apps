@@ -15,10 +15,13 @@ class CheckinController extends Controller
             ->orderBy('created_at', 'desc');
 
         if ($request->search) {
-            $query->where('ticket_code', 'like', '%' . $request->search . '%')
-                  ->orWhereHas('transaction', function($q) use ($request) {
-                      $q->where('customer_name', 'like', '%' . $request->search . '%');
-                  });
+            $search = $request->search;
+            $query->where(function ($sub) use ($search) {
+                $sub->where('ticket_code', 'like', '%' . $search . '%')
+                    ->orWhereHas('transaction', function ($q) use ($search) {
+                        $q->where('customer_name', 'like', '%' . $search . '%');
+                    });
+            });
         }
 
         $tickets = $query->paginate(20);
